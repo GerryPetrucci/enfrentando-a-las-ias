@@ -1,0 +1,23 @@
+# S3: se suman a los on_actions del juego; no reemplazar los archivos existentes.
+on_colonized = { events = { ia_sucesos.1 } }
+on_colony_destroyed = { events = { ia_sucesos.2 } }
+on_system_gained = { events = { ia_sucesos.3 } }
+on_system_lost = { events = { ia_sucesos.4 } }
+on_claim_system = { events = { ia_sucesos.5 } }
+on_first_contact_finished = { events = { ia_sucesos.6 } }
+on_war_beginning = { events = { ia_sucesos.7 } }
+on_war_ended = { events = { ia_sucesos.8 } }
+on_war_won = { events = { ia_sucesos.9 } }
+on_war_lost = { events = { ia_sucesos.10 } }
+on_space_battle_over = { events = { ia_sucesos.11 } }
+on_planet_occupied = { events = { ia_sucesos.12 } }
+on_colony_conquer = { events = { ia_sucesos.13 } }
+on_starbase_destroyed = { events = { ia_sucesos.14 } }
+on_starbase_occupied = { events = { ia_sucesos.15 } }
+on_tech_increased = { events = { ia_sucesos.16 } }
+on_tradition_picked = { events = { ia_sucesos.17 } }
+on_ascension_perk_picked = { events = { ia_sucesos.18 } }
+on_megastructure_built = { events = { ia_sucesos.19 } }
+on_leader_death = { events = { ia_sucesos.20 } }
+on_country_destroyed = { events = { ia_sucesos.21 } }
+on_monthly_pulse = { events = { ia_sucesos.100 } }

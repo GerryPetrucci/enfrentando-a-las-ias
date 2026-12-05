@@ -1,0 +1,57 @@
+# Generado; fuentes: empire_initializers.txt y efectos base de 01_start_of_game_effects.txt.
+ia_casa_1_init = {
+ class = "sc_g"
+ name = "ia_modelo_1_sistema"
+ usage = custom_empire
+ flags = { empire_home_system ia_casa_1 }
+ init_effect = { set_star_flag = ia_casa_1 generate_home_system_resources = yes }
+ planet = { count = 1 class = star orbit_distance = 0 orbit_angle = 1 size = 25 has_ring = no }
+ planet = { count = 1 class = pc_barren orbit_distance = 30 orbit_angle = 60 size = 12 }
+ planet = {
+  count = 1 orbit_distance = 30 home_planet = yes class = ideal_planet_class
+  orbit_angle = 120 size = 20 deposit_blockers = none modifiers = none
+  init_effect = { generate_empire_home_planet = yes prevent_anomaly = yes }
+ }
+ planet = { count = 1 class = pc_gas_giant orbit_distance = 40 orbit_angle = 180 size = 25 }
+}
+
+ia_casa_2_init = {
+ class = "sc_g"
+ name = "ia_modelo_2_sistema"
+ usage = custom_empire
+ flags = { empire_home_system ia_casa_2 }
+ init_effect = { set_star_flag = ia_casa_2 generate_home_system_resources = yes }
+ planet = { count = 1 class = star orbit_distance = 0 orbit_angle = 1 size = 25 has_ring = no }
+ planet = { count = 1 class = pc_barren orbit_distance = 30 orbit_angle = 60 size = 12 }
+ planet = {
+  count = 1 orbit_distance = 30 home_planet = yes class = ideal_planet_class
+  orbit_angle = 120 size = 20 deposit_blockers = none modifiers = none
+  init_effect = { generate_empire_home_planet = yes prevent_anomaly = yes }
+ }
+ planet = { count = 1 class = pc_gas_giant orbit_distance = 40 orbit_angle = 180 size = 25 }
+}
+
+ia_casa_3_init = {
+ class = "sc_g"
+ name = "ia_modelo_3_sistema"
+ usage = custom_empire
+ flags = { empire_home_system ia_casa_3 }
+ init_effect = { set_star_flag = ia_casa_3 generate_home_system_resources = yes }
+ planet = { count = 1 class = star orbit_distance = 0 orbit_angle = 1 size = 25 has_ring = no }
+ planet = { count = 1 class = pc_barren orbit_distance = 30 orbit_angle = 60 size = 12 }
+ planet = {
+  count = 1 orbit_distance = 30 home_planet = yes class = ideal_planet_class
+  orbit_angle = 120 size = 20 deposit_blockers = none modifiers = none
+  init_effect = { generate_empire_home_planet = yes prevent_anomaly = yes }
+ }
+ planet = { count = 1 class = pc_gas_giant orbit_distance = 40 orbit_angle = 180 size = 25 }
+}
+
+ia_neutro_init = {
+ class = "sc_g"
+ planet = { count = 1 class = star orbit_distance = 0 orbit_angle = 1 size = 25 has_ring = no }
+ planet = {
+  count = 1 class = pc_continental orbit_distance = 60 orbit_angle = 120 size = 16
+  deposit_blockers = none modifiers = none init_effect = { prevent_anomaly = yes }
+ }
+}

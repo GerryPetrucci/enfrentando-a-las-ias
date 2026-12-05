@@ -1,0 +1,10 @@
+# País espectador (24-11-2026): el operador controla el país oculto global_event (`play 3`) para poder mover la cámara con
+# move_camera_to, que no funciona en modo observador. Este país no tiene planetas ni naves y no compite: solo necesita ver
+# todo. Regla del juego copiada de common/game_rules/00_rules.txt con su condición original más la del espectador.
+has_full_sensor_range = {
+	OR = {
+		has_megastructure = spy_orb_4
+		has_megastructure = spy_orb_restored
+		is_country_type = global_event
+	}
+}

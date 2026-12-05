@@ -60,6 +60,15 @@ export const LOBO_AMBIENTE = {
   corazon: '#e0556b', corazonLuz: '#f48ba0',
 };
 
+// Stellaris «Los Decretos»: los colores son del ASIENTO (el mod pinta ia_modelo_1 de rojo, el 2 de azul y el 3 de verde: flags/colors.txt
+// del juego, «red», «blue» y «green»), no del modelo que lo ocupa. `color` para rellenos y mapas; `texto` legible sobre --panel/--noche.
+// Los usan las tarjetas del video (web/casino/stellaris-tarjetas.js).
+export const STELLARIS_ASIENTOS = {
+  1: { nombre: 'Rojo', color: '#C8352E', texto: '#F27C72', juego: 'red' },
+  2: { nombre: 'Azul', color: '#3A5FCD', texto: '#8DAAF8', juego: 'blue' },
+  3: { nombre: 'Verde', color: '#2F8E49', texto: '#6FCF88', juego: 'green' },
+};
+
 export const paletaDe = (id) => PALETA[id] ?? null;
 // `respaldo` es el color que trae el resultado guardado: sirve para estrategias base y para IAs nuevas.
 export const colorDe = (id, respaldo = NEUTRO) => PALETA[id]?.color ?? respaldo;

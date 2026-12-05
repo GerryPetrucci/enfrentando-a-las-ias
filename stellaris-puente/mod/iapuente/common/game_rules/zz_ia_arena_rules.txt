@@ -1,0 +1,10 @@
+# Reglas de la arena (27-11-2026). Principio del usuario: ningún imperio debe verse afectado o beneficiado por algo azaroso o que no
+# dependa de las decisiones de los modelos.
+#
+# Sin subyugación: la guerra de vasallaje (wg_subjugation) la puede escoger la IA del juego por su cuenta y deja a un asiento
+# sometido a otro, con la mitad de sus puntos para el señor (SCORE_SUBJECTS = 0.5 en common/defines). Regla copiada de
+# common/game_rules/00_rules.txt («this = country»). Respaldo: el guardián mensual libera cualquier asiento que llegue a ser súbdito
+# (events/ia_guardia_eventos.txt).
+can_subjugate_empires = {
+	always = no
+}

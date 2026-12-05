@@ -45,3 +45,9 @@ data/vivo/
 # No se publican sin revision (AGENTS.md). Lo publicable es resumen-publico.json, que se copia a mano a data/publicas/ cuando el dueno lo apruebe.
 data/era/
 respuestas-era/
+
+# Mod de Stellaris: se regeneran en cada partida con los disenos de los modelos (resultados ineditos): no se versionan.
+stellaris-puente/mod/iapuente/prescripted_countries/
+stellaris-puente/mod/iapuente/localisation/
+# Nombres oficiales sacados del juego instalado (texto del juego): cada equipo los genera con --actualizar-oficiales.
+herramientas/stellaris-oficiales.json

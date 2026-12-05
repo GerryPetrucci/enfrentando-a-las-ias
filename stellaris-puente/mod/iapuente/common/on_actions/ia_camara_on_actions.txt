@@ -1,0 +1,7 @@
+# Director de cámara (ver events/ia_camara_eventos.txt). Los on_actions se suman a los del juego.
+on_space_battle_over = { events = { ia_camara.1 } }
+on_war_beginning = { events = { ia_camara.2 } }
+on_colony_conquer = { events = { ia_camara.3 } }
+on_planet_occupied = { events = { ia_camara.4 } }
+on_colonized = { events = { ia_camara.5 } }
+on_system_gained = { events = { ia_camara.6 } }
