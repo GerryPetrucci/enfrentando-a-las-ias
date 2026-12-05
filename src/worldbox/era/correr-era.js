@@ -1,5 +1,5 @@
 import { resolve, join } from 'node:path';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, writeFile } from 'node:fs/promises';
 import { crearAdaptadorHttp } from '../adaptador-http.js';
 import { crearPasarela, llamarReal } from '../pasarela.js';
 import { crearTelemetria } from '../telemetria.js';
@@ -26,6 +26,13 @@ export const SOLO_GRABACION_ERA = ['sin-camara', 'interfaz-visible'];
 // Tamaños del juego (índice × 64 casillas por lado; el puente redondea al más cercano): tiny 128, small 192, standard 256, large 320, huge 384.
 export const TAMANOS_MAPA = Object.freeze({ tiny: 128, small: 192, standard: 256, large: 320, huge: 384 });
 export const PLANTILLAS_MAPA = Object.freeze(['continent', 'boring_plains', 'pancake']);
+export function plazosPuenteEra(partida, timeoutExplicito) {
+  const minimo = Math.min(...[partida.velocidadDesarrollo, partida.velocidadGuerra].map(v => Number(/^x(\d+)$/.exec(v)[1]) || 1));
+  const nominal = Math.ceil(Math.max(partida.segundosAvance, partida.segundosAvanceGuerra) / (1.2 * minimo)) * 1000 + 60000;
+  const httpMs = Number(timeoutExplicito ?? Math.max(210000, Math.min(600000, nominal)));
+  // Dos intentos HTTP con el MISMO id; el orquestador no debe cortarlos a mitad.
+  return { httpMs, avanceMs: httpMs * 2 + 1000 };
+}
 export const NUMERICAS_ERA = ['anio-muro', 'anio-limite', 'anios-borrador', 'segundos-avance', 'cantidad-minerales', 'ancho-muro', 'anios-espera-rasgos', 'segundos-avance-guerra'];
 const lista = (texto, clave) => { const v = String(texto).split(',').map(x => Number(x.trim())); exigir(v.length > 0 && v.every(Number.isInteger), 'argumento_invalido'); void clave; return v; };
 export function partidaDesdeCli(o) {
@@ -54,9 +61,16 @@ export async function correrEraCli({ o, env, deps = {}, nombres, modelos, presup
   const pasarela = modelos ? crearPasarela({ modo: o.modo, llamar: deps.llamar ?? llamarReal, presupuesto, presupuestoModelo: Number(o['presupuesto-modelo'] ?? presupuesto / nombres.length), tarifas, timeoutMs: Number(o['timeout-ms'] ?? PERFIL_ERA.partida.timeoutMs), limitador: deps.limitador }) : null;
   const semilla = Number(o.semilla ?? 1);
   const participantes = prep ? prep.participantes : nombres.map((modelo, i) => ({ id: `f${i + 1}`, modelo, ...(modelos ? {} : { decidir: crearBotEra(modelo, semilla + i) }) }));
-  const minimo = Math.min(...[partida.velocidadDesarrollo, partida.velocidadGuerra].map(v => Number(/^x(\d+)$/.exec(v)[1]) || 1));
-  const avanceMs = Math.min(600000, Math.ceil(Math.max(partida.segundosAvance, partida.segundosAvanceGuerra) / (1.2 * minimo)) * 1000 + 60000);
-  const adaptador = o.adaptador === 'http' ? crearAdaptadorHttp({ url: env.WORLDBOX_PUENTE_URL, token: env.WORLDBOX_PUENTE_TOKEN, timeoutMs: Number(o['timeout-puente-ms'] ?? Math.max(60000, avanceMs)) }) : crearAdaptadorEraSimulado({ sim: deps.sim });
+  // El mod integrado espera 180 s (su avance vence a los 170 s). Node debe esperar MAS,
+  // incluso a x1: el tiempo nominal no cubre pausas ni cuadros lentos con OBS.
+  const { httpMs: timeoutPuenteMs, avanceMs } = plazosPuenteEra(partida, o['timeout-puente-ms']);
+  let colaDiagnosticos = Promise.resolve();
+  const archivoDiagnostico = join(salida, `${competitionId}-1`, 'diagnostico-puente.jsonl');
+  const diagnosticar = e => {
+    colaDiagnosticos = colaDiagnosticos.then(() => appendFile(archivoDiagnostico, JSON.stringify({ timestamp: new Date().toISOString(), ...e }) + '\n')).catch(() => {});
+    (deps.avisar ?? console.error)(`Puente: ${e.tipo} ${e.ruta} (${Math.round(e.duracion_ms / 1000)} s; intento ${e.intento}; id ${e.id_solicitud ?? '-'})${e.codigo ? `: ${e.codigo}` : ''}. Si el juego está pausado durante un avance, reanúdalo; no reinicies la partida.`);
+  };
+  const adaptador = o.adaptador === 'http' ? crearAdaptadorHttp({ url: env.WORLDBOX_PUENTE_URL, token: env.WORLDBOX_PUENTE_TOKEN, timeoutMs: timeoutPuenteMs, diagnosticar }) : crearAdaptadorEraSimulado({ sim: deps.sim });
   // E10: nombre y color de cada reino, decididos UNA vez: van al juego, a la capa de OBS y a la evidencia.
   const reinos = resolverPresentacion({ participantes: participantes.map(x => ({ id: x.id, modelo: x.modelo })), o, declarados: prep ? { f1: prep.nombresDeclarados.f1, f2: prep.nombresDeclarados.f2 } : {} });
   const carpeta = join(salida, `${competitionId}-1`);
@@ -76,15 +90,16 @@ export async function correrEraCli({ o, env, deps = {}, nombres, modelos, presup
       if (!entrada.isTTY && !deps.entrada) avisar('Aviso: --manual necesita una consola interactiva; se ignora y se usa la pausa --lectura-ms.');
       else {
         lectorManual = prep?.lector ?? crearLectorLineas(entrada);
-        presentacion.esperar = async info => { avisar(`${info.tipo === 'muro' ? 'Año' : 'Llamada ' + info.llamada + ' de ' + info.de + ', año'} ${info.anio}${info.nombre ? ` - ${info.nombre}` : ''}: ${info.texto}
+        presentacion.esperar = async info => { const encabezado = info.tipo === 'portada' ? 'PORTADA' : info.tipo === 'inicio' ? 'AÑO 1 PAUSADO' : info.tipo === 'muro' ? 'Año' : 'Llamada ' + info.llamada + ' de ' + info.de + ', año'; avisar(`${encabezado}${['portada', 'inicio'].includes(info.tipo) ? '' : ' ' + info.anio}${info.nombre ? ` - ${info.nombre}` : ''}: ${info.texto}
 Pulsa Enter para continuar`); await lectorManual.preguntar(); };
       }
     }
   }
   const observador = vivo ? { emitir: vivo.emitir, colores: vivo.fijarColores, nombre: id => vivo.ids.get(id)?.nombre ?? id, texto: acciones => textoDeAccionesEra(acciones, id => vivo.ids.get(id)?.nombre ?? null) } : undefined;
   let resultado;
-  try { resultado = await correrEra({ adaptador, participantes, pasarela, semilla, partida, presupuesto, maxTokens: Number(o['max-tokens'] ?? 1_000_000), competitionId, telemetria, observador, presentacion, reinos }); }
+  try { resultado = await correrEra({ adaptador, participantes, pasarela, semilla, partida, presupuesto, maxTokens: Number(o['max-tokens'] ?? 1_000_000), competitionId, telemetria, observador, presentacion, reinos, timeoutAvanceMs: avanceMs }); }
   catch (e) { prep?.cerrar(); lectorManual?.cerrar(); if (telemetria.eventos.length === 0) await (await import('node:fs/promises')).rm(carpeta, { recursive: true, force: true }); throw e; }
+  finally { await colaDiagnosticos; }
   await vivo?.cerrar();
   const reporte = reconstruirReporteEra(resultado.eventos);
   await escribirReporteEra(reporte, carpeta);

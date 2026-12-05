@@ -1,5 +1,5 @@
 {
- "catalogo_version": "era-1.0.catalogo-2",
+ "catalogo_version": "era-1.3.catalogo-1",
  "fuente": {
   "juego": "WorldBox 0.51.2 (build 719)",
   "evidencia": [
@@ -26,7 +26,7 @@
    ]
   }
  },
- "nota": "Generado por herramientas/worldbox-era-catalogo.mjs. Cambiar una opcion, un costo o un presupuesto es cambiar el reglamento: sube rules_version y prompt_version. catalogo-2 (E5, 8-11-2026) reemplaza a catalogo-1 antes de la primera partida con modelos.",
+ "nota": "era-1.3.catalogo-1 incorpora seis rasgos curados de Avb's Ultra Trait Pack 3.02, verificados dos veces en WorldBox. Cambiar una opcion, un costo o un presupuesto cambia rules_version y prompt_version.",
  "razas": [
   {
    "id": "human",
@@ -46,6 +46,24 @@
   {
    "id": "dwarf",
    "nombre": "Enano",
+   "ofrecible": true
+  },
+  {
+   "id": "goblin",
+   "juego_id": "unit_goblin_dcport",
+   "nombre": "Goblin",
+   "ofrecible": true
+  },
+  {
+   "id": "hive",
+   "juego_id": "unit_hive_dcport",
+   "nombre": "Hive",
+   "ofrecible": true
+  },
+  {
+   "id": "lizard",
+   "juego_id": "unit_lizard_dcport",
+   "nombre": "Lizard",
    "ofrecible": true
   },
   {
@@ -642,6 +660,108 @@
   }
  ],
  "rasgos": [
+  {
+   "id": "High Desires",
+   "tipo": "clan",
+   "slot": "mente",
+   "nombre": "Grandes ambiciones",
+   "grupo": "mind",
+   "rareza": "R1_Rare",
+   "clase": "medido",
+   "etiqueta": "efecto medido",
+   "intensidad": 0,
+   "costo": 2,
+   "efecto_es": "Clan: guerra +3 y diplomacia -3; permite intentar la ascensión del clan desde 150 habitantes. En dos duelos pareados ganó 1 y perdió 1; no se distinguió del azar.",
+   "confianza": "Avb: media",
+   "recomendacion": "ofrecer",
+   "opuestos": [],
+   "ofrecible": true
+  },
+  {
+   "id": "Rule of Two",
+   "tipo": "clan",
+   "slot": "espiritu",
+   "nombre": "Regla de dos",
+   "grupo": "harmony",
+   "rareza": "R1_Rare",
+   "clase": "conducta",
+   "etiqueta": "conducta (efecto no medido)",
+   "intensidad": 0,
+   "costo": 1,
+   "efecto_es": "Limita el clan real a 2 miembros: concentra el linaje pero reduce quién recibe rasgos de clan. En dos duelos pareados ganó 1 y perdió 1.",
+   "confianza": "Avb: media",
+   "recomendacion": "ofrecer",
+   "opuestos": [],
+   "ofrecible": true
+  },
+  {
+   "id": "Autotroph",
+   "tipo": "subespecie",
+   "slot": "fisico",
+   "nombre": "Autótrofos",
+   "grupo": "Super",
+   "rareza": "R1_Rare",
+   "clase": "conducta",
+   "etiqueta": "conducta (efecto no medido)",
+   "intensidad": 0,
+   "costo": 2,
+   "efecto_es": "Todos los individuos mantienen llena su nutrición y no pasan hambre. Dos duelos pareados llegaron sin ganador al año 231 y no mostraron ventaja consistente en población.",
+   "confianza": "Avb: media",
+   "recomendacion": "ofrecer",
+   "opuestos": [],
+   "ofrecible": true
+  },
+  {
+   "id": "Steel Enthusiasts",
+   "tipo": "cultura",
+   "slot": "politica",
+   "nombre": "Entusiastas del acero",
+   "grupo": "Materials",
+   "rareza": "R1_Rare",
+   "clase": "conducta",
+   "etiqueta": "conducta (efecto no medido)",
+   "intensidad": 0,
+   "costo": 1,
+   "efecto_es": "La cultura fabrica y recoge únicamente equipo de acero cuando puede. Funciona mejor con metales comunes; puede limitar el equipo si se agotan. Dos duelos: una derrota y uno sin ganador.",
+   "confianza": "Avb: media",
+   "recomendacion": "ofrecer",
+   "opuestos": [],
+   "ofrecible": true
+  },
+  {
+   "id": "Mythril Enthusiasts",
+   "tipo": "cultura",
+   "slot": "politica",
+   "nombre": "Entusiastas del mythril",
+   "grupo": "Materials",
+   "rareza": "R1_Rare",
+   "clase": "conducta",
+   "etiqueta": "conducta (efecto no medido)",
+   "intensidad": 0,
+   "costo": 1,
+   "efecto_es": "La cultura fabrica y recoge únicamente equipo de mythril cuando puede. Hace sinergia con depósitos de mythril, pero puede limitar el equipo al agotarse. Ganó 1 y perdió 1 duelo pareado.",
+   "confianza": "Avb: media",
+   "recomendacion": "ofrecer",
+   "opuestos": [],
+   "ofrecible": true
+  },
+  {
+   "id": "Adamantine Enthusiasts",
+   "tipo": "cultura",
+   "slot": "politica",
+   "nombre": "Entusiastas del adamantino",
+   "grupo": "Materials",
+   "rareza": "R1_Rare",
+   "clase": "conducta",
+   "etiqueta": "conducta (efecto no medido)",
+   "intensidad": 0,
+   "costo": 1,
+   "efecto_es": "La cultura fabrica y recoge únicamente equipo de adamantino cuando puede. Hace sinergia con depósitos de adamantino, pero puede limitar el equipo al agotarse. Ganó 1 y perdió 1 duelo pareado.",
+   "confianza": "Avb: media",
+   "recomendacion": "ofrecer",
+   "opuestos": [],
+   "ofrecible": true
+  },
   {
    "id": "gift_of_water",
    "tipo": "subespecie",

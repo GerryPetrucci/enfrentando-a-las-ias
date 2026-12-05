@@ -1,0 +1,174 @@
+/* Tarjetas estaticas de WorldBox (web/worldbox-tarjetas.html). Tokens de marca de sitio.css: --oro, --noche, --panel, --hueso, --borde, --suave, --verde, --titulos, --texto.
+   Todo lo que se lee va dentro de .wt-zona (la zona segura del formato: --zx, --zy, --zw, --zh); el fondo si sangra hasta el borde. */
+.wt-cuerpo-pagina { margin:0; background:var(--noche); overflow:hidden; }
+.wt { position:relative; box-sizing:border-box; width:var(--ancho-lienzo, 1920px); height:var(--alto-lienzo, 1080px); overflow:hidden; background:var(--noche); color:var(--hueso); font:400 32px/1.3 var(--texto); }
+.wt-fondo { position:absolute; inset:0; background:
+  radial-gradient(ellipse 70% 40% at 50% 0%, color-mix(in srgb, var(--oro) 20%, transparent), transparent 70%),
+  radial-gradient(ellipse 90% 45% at 50% 108%, color-mix(in srgb, var(--panel) 90%, transparent), transparent 75%); }
+.wt-fondo::after { content:""; position:absolute; inset:34px; border:3px solid color-mix(in srgb, var(--oro) 40%, transparent); border-radius:6px; }
+.wt-zona { position:absolute; left:var(--zx); top:var(--zy); width:var(--zw); height:var(--zh); box-sizing:border-box; display:flex; flex-direction:column; gap:22px; }
+.wt-zona > * { min-width:0; }
+
+.wt-marca { display:flex; justify-content:space-between; align-items:baseline; gap:24px; font:800 26px/1 var(--titulos); letter-spacing:.1em; text-transform:uppercase; color:var(--suave); }
+.wt-kicker { color:var(--oro); }
+.wt-titulo { margin:0; font:800 96px/.95 var(--titulos); letter-spacing:.02em; text-transform:uppercase; text-wrap:balance; text-shadow:0 6px 28px #000a; }
+.wt-cuerpo { flex:1; min-height:0; display:flex; flex-direction:column; gap:20px; }
+.wt-pie { display:flex; justify-content:space-between; gap:24px; font:600 22px/1.2 var(--texto); letter-spacing:.04em; color:var(--suave); white-space:nowrap; }
+.wt-9x16 .wt-pie { flex-direction:column; gap:4px; }
+
+.wt-lead { margin:0; font:600 46px/1.25 var(--texto); text-wrap:pretty; }
+.wt-lead b { color:var(--oro); font-weight:800; }
+.wt-nota { margin:0; font:400 30px/1.35 var(--texto); color:#dcdce2; text-wrap:pretty; }
+.wt-banda { margin:0; padding:16px 22px; border:2px solid var(--oro); border-radius:10px; background:color-mix(in srgb, var(--oro) 12%, var(--panel)); font:600 32px/1.3 var(--texto); }
+.wt-banda b { color:var(--oro); }
+.wt-t-portada .wt-cuerpo { justify-content:center; gap:34px; }
+.wt-16x9 .wt-lead { font-size:58px; max-width:1500px; }
+.wt-16x9 .wt-filas li { font-size:34px; padding:12px 18px; }
+.wt-16x9 .wt-dos h2 { font-size:46px; }
+.wt-16x9 .wt-biomas li { font-size:28px; padding:8px 12px; }
+
+/* Etiquetas en cuadricula (razas y biomas) */
+.wt-chips { list-style:none; margin:0; padding:0; display:grid; gap:10px; }
+.wt-chips li { padding:8px 14px; background:var(--panel); border:1.5px solid var(--borde); border-radius:8px; font:600 28px/1.15 var(--texto); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.wt-razas { grid-template-columns:repeat(var(--cols, 6), minmax(0, 1fr)); }
+.wt-16x9 .wt-razas { --cols:6; }
+.wt-9x16 .wt-razas { --cols:3; }
+.wt-9x16 .wt-razas li { font-size:26px; }
+.wt-biomas { grid-template-columns:repeat(var(--cols, 3), minmax(0, 1fr)); }
+.wt-16x9 .wt-biomas { --cols:3; }
+.wt-9x16 .wt-biomas { --cols:3; }
+.wt-biomas li { font-size:24px; padding:5px 10px; }
+.wt-9x16 .wt-biomas li { font-size:22px; padding:4px 8px; }
+
+/* Terreno: dos columnas en horizontal; una sobre otra en vertical */
+.wt-dos { flex:1; min-height:0; display:grid; gap:36px; align-content:start; }
+.wt-16x9 .wt-dos { grid-template-columns:minmax(0, .9fr) minmax(0, 1.1fr); }
+.wt-dos h2 { margin:0 0 12px; font:800 40px/1 var(--titulos); letter-spacing:.08em; text-transform:uppercase; color:var(--oro); }
+.wt-filas { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
+.wt-filas li { display:flex; justify-content:space-between; gap:16px; padding:8px 16px; background:var(--panel); border:1.5px solid var(--borde); border-radius:8px; font:600 30px/1.15 var(--texto); }
+.wt-9x16 .wt-filas li { font-size:25px; padding:4px 14px; }
+.wt-9x16 .wt-titulo { font-size:84px; }
+.wt-9x16 .wt-dos { gap:18px; }
+.wt-9x16 .wt-dos h2 { font-size:34px; margin-bottom:8px; }
+.wt-costo { color:var(--oro); font:800 28px/1.15 var(--titulos); letter-spacing:.06em; text-transform:uppercase; white-space:nowrap; align-self:center; }
+
+/* Mapa */
+.wt-mapa { flex:1; min-height:0; display:grid; gap:36px; align-items:center; }
+.wt-16x9 .wt-mapa { grid-template-columns:auto minmax(0, 1fr); }
+.wt-9x16 .wt-mapa { grid-template-rows:auto 1fr; justify-items:center; }
+.wt-mapa-dibujo { position:relative; margin:0; aspect-ratio:1; overflow:hidden; border:3px solid var(--oro); border-radius:10px; box-shadow:0 14px 40px #000a; background:#3b6d2e; }
+.wt-16x9 .wt-mapa-dibujo { height:640px; }
+.wt-9x16 .wt-mapa-dibujo { width:500px; }
+.wt-9x16 .wt-mapa { gap:28px; padding-top:8px; }
+.wt-mapa-dibujo img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+.wt-region { position:absolute; left:0; right:0; display:flex; align-items:center; justify-content:center; background:#4a8a3a; }
+.wt-region i { font:800 40px/1 var(--titulos); letter-spacing:.1em; text-transform:uppercase; color:#fff; text-shadow:0 3px 10px #000a; font-style:normal; }
+.wt-r1 { top:0; height:calc(50% - 8px); background:linear-gradient(#4f9040, #3f7a31); }
+.wt-r2 { bottom:0; height:calc(50% - 8px); background:linear-gradient(#3f7a31, #4f9040); }
+.wt-muro { position:absolute; left:0; right:0; top:calc(50% - 8px); height:16px; background:#2a2a33; display:flex; align-items:center; justify-content:center; }
+.wt-muro i { padding:0 12px; font:800 24px/1 var(--titulos); letter-spacing:.14em; text-transform:uppercase; color:var(--hueso); background:#101014; border-radius:4px; font-style:normal; }
+.wt-mapa-dibujo[data-orientacion="vertical"] .wt-r1 { top:0; bottom:0; height:auto; left:0; right:calc(50% + 8px); }
+.wt-mapa-dibujo[data-orientacion="vertical"] .wt-r2 { top:0; bottom:0; height:auto; right:0; left:calc(50% + 8px); }
+.wt-mapa-dibujo[data-orientacion="vertical"] .wt-muro { top:0; bottom:0; left:calc(50% - 8px); right:auto; width:16px; height:auto; }
+.wt-puntos { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:16px; font:400 31px/1.3 var(--texto); }
+.wt-9x16 .wt-puntos { font-size:28px; gap:12px; }
+.wt-puntos li { padding-left:30px; position:relative; text-wrap:pretty; }
+.wt-puntos li::before { content:""; position:absolute; left:0; top:.55em; width:14px; height:14px; border-radius:3px; background:var(--oro); }
+.wt-puntos b { color:var(--oro); font-weight:700; }
+
+/* Calendario */
+.wt-hitos { list-style:none; margin:0; padding:0; display:grid; gap:14px; flex:1; min-height:0; align-content:center; }
+.wt-16x9 .wt-hitos { grid-auto-flow:column; grid-auto-columns:minmax(0, 1fr); align-content:center; }
+.wt-hito { display:flex; gap:6px; padding:18px 12px; overflow-wrap:normal; hyphens:none; background:var(--panel); border:2px solid var(--borde); border-top:6px solid var(--oro); border-radius:10px; }
+.wt-16x9 .wt-hito { flex-direction:column; justify-content:flex-start; min-height:400px; }
+.wt-16x9 .wt-hito-t { font-size:27px; letter-spacing:.02em; }
+.wt-16x9 .wt-hito-d { font-size:25px; }
+.wt-9x16 .wt-hito { display:grid; grid-template-columns:150px 1fr; grid-template-rows:auto auto; column-gap:18px; row-gap:2px; align-items:center; padding:12px 18px; }
+.wt-9x16 .wt-anio { grid-row:1 / span 2; }
+.wt-anio { font:800 64px/1 var(--titulos); color:var(--oro); letter-spacing:.02em; }
+.wt-9x16 .wt-anio { font-size:70px; }
+.wt-hito-t { font:800 32px/1.1 var(--titulos); letter-spacing:.04em; text-transform:uppercase; }
+.wt-hito-d { font:400 24px/1.25 var(--texto); color:#dcdce2; }
+.wt-9x16 .wt-hito-t { font-size:30px; }
+.wt-9x16 .wt-hito-d { font-size:23px; }
+.wt-muro-cae { border-top-color:var(--rojo); }
+.wt-muro-cae .wt-anio { color:var(--rojo); }
+.wt-guerra-i { border-top-color:var(--rojo); }
+.wt-limite { border-top-color:var(--suave); }
+
+/* Intervenciones */
+.wt-acciones { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:12px; flex:1; min-height:0; justify-content:center; }
+.wt-acciones li { display:grid; grid-template-columns:minmax(0, 1fr) auto; column-gap:20px; row-gap:2px; padding:12px 20px; background:var(--panel); border:2px solid var(--borde); border-left:8px solid var(--oro); border-radius:10px; }
+.wt-acciones li.wt-guerra { border-left-color:var(--rojo); }
+.wt-a-nombre { font:800 38px/1.1 var(--titulos); letter-spacing:.06em; text-transform:uppercase; }
+.wt-a-texto { grid-column:1 / span 2; font:400 27px/1.3 var(--texto); color:#dcdce2; text-wrap:pretty; }
+.wt-9x16 .wt-a-texto { font-size:25px; }
+.wt-a-texto em { color:var(--rojo); font-style:normal; font-weight:700; }
+
+/* Como se gana */
+.wt-reglas { margin:0; padding:0; list-style:none; counter-reset:r; display:flex; flex-direction:column; gap:18px; flex:1; min-height:0; justify-content:center; }
+.wt-reglas li { counter-increment:r; position:relative; padding:18px 24px 18px 96px; background:var(--panel); border:2px solid var(--borde); border-radius:10px; font:400 36px/1.3 var(--texto); text-wrap:pretty; }
+.wt-reglas li::before { content:counter(r); position:absolute; left:24px; top:50%; transform:translateY(-50%); font:800 64px/1 var(--titulos); color:var(--oro); }
+.wt-reglas b { color:var(--oro); }
+.wt-9x16 .wt-reglas li { font-size:31px; }
+
+/* Tarjetas dinamicas de una partida (elecciones, intervenciones, resultado). --c = color del reino del modelo */
+.wt-duelo { flex:1; min-height:0; display:grid; gap:24px; align-content:start; }
+.wt-16x9 .wt-duelo { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+.wt-lado { display:flex; flex-direction:column; gap:14px; padding:20px 26px 22px; background:var(--panel); border:2px solid var(--borde); border-top:10px solid var(--c, var(--oro)); border-radius:12px; min-width:0; }
+.wt-lado-n { margin:0; font:800 58px/1 var(--titulos); letter-spacing:.04em; text-transform:uppercase; overflow-wrap:normal; }
+.wt-9x16 .wt-lado-n { font-size:48px; }
+.wt-9x16 .wt-lado { padding:14px 22px 16px; gap:10px; }
+.wt-ficha { margin:0; display:grid; gap:8px; }
+.wt-ficha div { display:flex; justify-content:space-between; align-items:baseline; gap:16px; padding:6px 0; border-bottom:1.5px solid var(--borde); }
+.wt-ficha dt { font:800 26px/1 var(--titulos); letter-spacing:.1em; text-transform:uppercase; color:var(--suave); }
+.wt-ficha dd { margin:0; font:700 44px/1.1 var(--titulos); letter-spacing:.03em; text-transform:uppercase; color:var(--c, var(--hueso)); }
+.wt-9x16 .wt-ficha dd { font-size:38px; }
+.wt-razon { margin:0; font:400 28px/1.35 var(--texto); color:#dcdce2; text-wrap:pretty; overflow-wrap:normal; }
+.wt-9x16 .wt-razon { font-size:25px; }
+.wt-razon span { display:block; font:800 22px/1 var(--titulos); letter-spacing:.12em; text-transform:uppercase; color:var(--oro); margin-bottom:6px; }
+.wt-lista-acc { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
+.wt-lista-acc li { padding:8px 14px; background:#101014; border:1.5px solid var(--borde); border-left:6px solid var(--c, var(--oro)); border-radius:8px; font:600 32px/1.2 var(--texto); }
+.wt-9x16 .wt-lista-acc li { font-size:28px; }
+.wt-lista-acc li em { display:block; font:400 24px/1.2 var(--texto); font-style:normal; color:var(--rojo); }
+.wt-lista-acc li.wt-mal { border-left-color:var(--rojo); }
+
+/* Resultado */
+.wt-puestos { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:14px; flex:1; min-height:0; justify-content:center; }
+.wt-puesto { display:grid; grid-template-columns:auto minmax(0, 1fr) auto; column-gap:22px; row-gap:4px; align-items:center; padding:18px 26px; background:var(--panel); border:2px solid var(--borde); border-left:12px solid var(--c, var(--oro)); border-radius:12px; }
+.wt-pn { grid-row:1 / span 3; font:800 78px/1 var(--titulos); color:var(--c, var(--oro)); }
+.wt-pnombre { font:800 52px/1 var(--titulos); letter-spacing:.04em; text-transform:uppercase; overflow-wrap:normal; }
+.wt-ppts { font:800 44px/1 var(--titulos); letter-spacing:.04em; color:var(--oro); text-transform:uppercase; white-space:nowrap; }
+.wt-pest { grid-column:2 / span 2; font:600 28px/1.2 var(--texto); color:#dcdce2; }
+.wt-pdet { grid-column:2 / span 2; font:400 24px/1.3 var(--texto); color:var(--suave); }
+.wt-9x16 .wt-pnombre { font-size:44px; }
+.wt-9x16 .wt-ppts { font-size:36px; }
+.wt-9x16 .wt-pdet { font-size:22px; }
+/* Tarjetas dinamicas en horizontal: mas grandes (hay sitio de sobra) */
+.wt-16x9 .wt-lado-n { font-size:64px; }
+.wt-16x9 .wt-ficha dt { font-size:30px; }
+.wt-16x9 .wt-ficha dd { font-size:54px; }
+.wt-16x9 .wt-razon { font-size:33px; }
+.wt-16x9 .wt-razon span { font-size:26px; }
+.wt-16x9 .wt-lista-acc li { font-size:38px; padding:10px 16px; }
+.wt-16x9 .wt-lista-acc li em { font-size:28px; }
+.wt-16x9 .wt-pn { font-size:96px; }
+.wt-16x9 .wt-pnombre { font-size:62px; }
+.wt-16x9 .wt-ppts { font-size:52px; }
+.wt-16x9 .wt-pest { font-size:32px; }
+.wt-16x9 .wt-pdet { font-size:27px; }
+/* Elecciones en vertical: raza, mineral y bioma en una sola fila de tres columnas (con razonamientos de 240 caracteres no cabe otra cosa) */
+.wt-9x16 .wt-duelo { gap:16px; }
+.wt-9x16 .wt-ficha { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; }
+.wt-9x16 .wt-ficha div { flex-direction:column; align-items:flex-start; gap:2px; padding:0; border-bottom:none; }
+.wt-9x16 .wt-ficha dt { font-size:22px; }
+.wt-9x16 .wt-ficha dd { font-size:34px; line-height:1; overflow-wrap:normal; }.wt-9x16 .wt-razon { font-size:28px; }
+.wt-9x16 .wt-ficha dd { font-size:38px; }
+.wt-9x16 .wt-lista-acc li { font-size:30px; }.wt-9x16 .wt-lista-acc { gap:5px; }
+.wt-9x16 .wt-lista-acc li { font-size:27px; padding:5px 12px; }
+.wt-9x16 .wt-lista-acc li em { font-size:21px; }
+.wt-9x16 .wt-lado .wt-razon { font-size:26px; }.wt-9x16 .wt-lado { padding:10px 18px 12px; gap:8px; }
+.wt-9x16 .wt-lado-n { font-size:42px; }
+.wt-9x16 .wt-lado .wt-razon { font-size:24px; line-height:1.3; }
+.wt-9x16 .wt-lado .wt-razon span { font-size:19px; margin-bottom:3px; }
+.wt-9x16 .wt-duelo { gap:12px; }

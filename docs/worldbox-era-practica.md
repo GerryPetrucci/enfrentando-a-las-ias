@@ -4,9 +4,44 @@ Guía para quien **no programa** y usa PowerShell. Sirve para tres cosas: (1) da
 (2) **repetir muchas veces la misma partida** con las mismas respuestas guardadas para ensayar la grabación (tamaño del mapa, tipo de mapa, muro, cámara...); (3) familiarizarte con el juego
 para, más adelante, **comentar la partida en vivo** sin perderte. La grabación «automática» sigue existiendo y no cambia ([`worldbox-grabacion.md`](worldbox-grabacion.md)); esto es la vía manual, con más control.
 
-Reglamento: [`worldbox-era.md`](worldbox-era.md) (`era-1.0`). Nada de esto usa API de pago ni modelos por código: los modelos solo «juegan» a través de lo que tú pegas.
+Reglamento: [`worldbox-era.md`](worldbox-era.md) (`era-1.4`). Nada de esto usa API de pago ni modelos por código: los modelos solo «juegan» a través de lo que tú pegas.
+
+## Aclaraciones del prompt y esperas del puente (9-11-2026)
+
+El prompt `era-1.5` corresponde a las reglas `era-1.4`: muestra el tamaño, plantilla, velocidades y el muro definitivo configurados; el borrador manual incluye un ejemplo JSON completo con todas las casillas. Generar y ejecutar con los mismos parámetros; pegar `1-borrador-completo.txt` entero en un chat nuevo por modelo. Su manifiesto debe acompañar las respuestas (`prompts/manifiesto.json` dentro de su carpeta). Un cambio de tamaño o velocidad también cambia el hash del texto de sistema.
+
+«Opcional» no significa que se pueda borrar una clave del JSON:
+
+| Elección | Qué permite hoy | Qué supondría hacerla obligatoria |
+|---|---|---|
+| Bioma | La clave es obligatoria; `ninguno` conserva el terreno generado. | Exigir un bioma compatible pintaría siempre la mitad del mapa. Celestial/infernal cuestan 1; el resto, 0. |
+| Rasgos de etapas 2 y 3 | Todas las claves son obligatorias; `ninguno` deja una casilla vacía. | Hacer forzosas todas las selecciones quitaría la decisión de ahorrar y empujaría a elegir efectos no deseados; el presupuesto sigue limitando la combinación. |
+| Gastar todo el presupuesto | Se puede gastar menos. El sobrante no pasa a otra etapa ni a la reserva extra. | Quitaría combinaciones legales y obligaría a completar gasto aunque el modelo prefiera abstenerse. |
+| Intervenciones de desarrollo/guerra | En modo `respuestas`, archivo ausente = `esperar`. En modo `asistido`, el organizador recibe el prompt del hito y puede recabar la respuesta con el mundo pausado. | Exigir respuesta permite aún `esperar`; exigir una acción efectiva cambiaría las decisiones y el balance. No se pueden decidir con cifras futuras desde el borrador inicial. |
+| `rasgo_extra` y reserva de 6 puntos | Hasta un rasgo extra por intervención, si es compatible y cabe en la reserva; no es obligatorio gastarla. | Exigir gasto podría resultar imposible por incompatibilidades, topes o eliminación temprana. No garantiza que el juego acepte el rasgo. |
+| `reasoning_summary` | La clave es obligatoria, pero admite una cadena vacía (máximo 240 caracteres). | Exigir una frase completa mejoraría el subtítulo; requiere cambiar el validador para que sea una regla efectiva. |
+
+Las casillas de etapa 2 son `cognitivo`, `mente`, `espiritu`, `fisico`, `apariencia`; las de etapa 3 son `arquitectura`, `plano`, `edificios`, `politica`, `sucesion`, `impuestos`. Sus costos mínimos son, respectivamente, 1+1+1+1+0 y 1+0+0+1+1+2. No se han convertido opciones en obligaciones.
+
+Para una partida con intervenciones elegidas en el momento, usar `-Modo asistido` con los mismos parámetros. `-Manual` solo añade pausas para comentar: no sustituye el modo asistido. Pedir el borrador completo ahora no recoge las cinco decisiones posteriores.
+
+El controlador espera por omisión 210 s por intento HTTP, por encima de los 180 s del mod integrado (el avance del juego tiene un límite de 170 s). El plazo exterior admite los dos intentos con el mismo `id_solicitud`: recuperar una respuesta no repite la acción. Cada 15 s de espera se avisa en terminal y se escribe `diagnostico-puente.jsonl` junto a la evidencia, sin credenciales ni cuerpos de solicitudes. Si termina incompleta, `eventos.jsonl` registra `puente_fallo` con el último año confirmado.
+
+El mod escribe cada 15 s de un avance lento `AVANCE_ESPERANDO` en `Player.log` y `puente-mediciones.txt` (carpeta de datos de WorldBox), con pausa, progreso del tiempo de mundo y cuadros. Un intervalo sin progreso con `pausado=True` identifica una pausa; con `pausado=False` requiere investigar simulación/carga. Si no llegan cuadros tampoco habrá nuevos avisos del mod, pero los del controlador siguen. Para aplicar la DLL actualizada hay que abrir de nuevo WorldBox. No hay recuperación de un proceso del juego cerrado ni restauración persistente de una partida: estos cambios toleran demoras y permiten diagnosticarlas; no garantizan conservar una grabación ante cualquier caída.
 
 ## 1. El flujo, de «copio el prompt» a «veo la partida»
+
+### Panel de reinos y visibilidad dentro de WorldBox
+
+El puente incluye una tarjeta inicialmente en la esquina superior derecha de la ventana del juego, también sin OBS ni grabación. Puedes moverla arrastrando el botón de seis puntos, justo a la izquierda del control de ventana. Se mantiene dentro de la pantalla al moverla, plegarla o cambiar la ventana; la posición se conserva mientras el juego está abierto. Muestra todos los reinos civilizados **vivos** del mundo, no solo dos filas fijas: nombre y color del reino, población, ejército, ciudades, edificios y territorio en zonas. Actualiza cada medio segundo y ordena por población; una escisión reunificada deja de contarse y mostrarse. La lista tiene desplazamiento para los reinos que no quepan. El botón rectangular de la esquina superior derecha funciona como un control de ventana: una línea minimiza la tarjeta y un cuadrado la despliega.
+
+Los interruptores **Mostrar árboles**, **Mostrar plantas y hongos** y **Mostrar edificios** afectan solo a sus sprites y sombras: no talan, no borran recursos, no cambian el bioma ni las cifras de los modelos. Se pueden volver a activar en cualquier momento. Edificios se refiere a construcciones de civilizaciones; minerales, montañas, caminos, rótulos y unidades permanecen visibles. No son opciones de los modelos y no cambian el reglamento ni sus prompts.
+
+Es una vista de reinos vivos, no una agregación por participante: si una civilización tiene varios reinos vivos, cada reino aparece por separado hasta que el puente los reúna. El formato era sigue siendo un duelo de dos participantes; esta tarjeta no amplía ese límite. Funciona igualmente con los reinos de un mundo abierto manualmente. Las fuentes de cifras y las rutas de renderizado están verificadas en el binario 0.51.2; una actualización del juego exige volver a comprobarlas.
+
+La DLL debe compilarse con las referencias del juego y cargarse al abrir WorldBox. El panel usa los módulos UI que ya vienen con Unity, sin instalar mods de terceros. Los controles empiezan mostrando todos los elementos al abrir el juego.
+
+Diseño de marca: esquinas redondeadas, fondo Noche translúcido (84 % de opacidad, como las tarjetas del navegador), bordes discretos y acentos Oro; Barlow Condensed en títulos y cifras e Inter en los textos. Las cifras de población y ejército se destacan, y cada reino tiene su tarjeta con estado vivo/eliminado y una franja de su color a todo lo alto del lateral izquierdo, recortada con las esquinas de la tarjeta y con el mismo marco neutro y opaco para todos los colores, incluidos negro y blanco. Los toggles de visibilidad se deslizan con una transición breve: oro y a la derecha = visible; gris y a la izquierda = oculto. Las fuentes TTF y sus licencias viven en `worldbox-puente/recursos/`; el instalador las copia junto al mod. Se cargan localmente con TextCore (incluido en el juego), sin instalar fuentes en Windows ni consultar Internet.
 
 ```text
  1. Generas los prompts            node herramientas/worldbox-era-prompts.mjs
@@ -43,14 +78,14 @@ La partida le pregunta a cada modelo **8 veces** (3 de borrador + 5 intervencion
 |---|---|---|---|
 | **Borrador completo al inicio** (recomendado) | Un solo mensaje por modelo: texto de sistema + las tres etapas. El modelo responde un JSON con `etapa1`, `etapa2` y `etapa3`. Las 5 intervenciones quedan en **esperar**. | **Repetir muchas partidas con las mismas respuestas** y ensayar la grabación. | El borrador ya es a ciegas y simultáneo: ni en la etapa 2 ni en la 3 el modelo ve al rival (hasta cerrar las tres). Lo único que pierde frente al modo por API es ver sus propias cifras del año 6 y 11 (a esa edad son 4 a 20 habitantes). Un chat, un mensaje, una respuesta. |
 | **Por etapas** | Un chat por modelo; mandas la etapa 1 (con el sistema), luego la 2 y la 3 con `node herramientas/worldbox-era-prompts.mjs --etapa=2 --participante=a --respuestas=<carpeta>`, que arma el mensaje con las elecciones que ese modelo ya hizo. | Si un modelo se pierde con el mensaje largo y prefieres ir de a poco. | Misma información que el borrador completo; solo cambia cuántos mensajes escribes. Cada respuesta se guarda en `a/etapa1.txt`, `a/etapa2.txt`... |
-| **Asistido** | La partida se **pausa** en cada intervención (años 150, 300, 450 y guerra +1 y +3), te escribe el prompt con el estado real del mundo y espera tu Enter. | Cuando quieras que los modelos jueguen **también las intervenciones** viendo el mundo. Es la única forma de que decidan con datos reales. | Lo capturado queda guardado: **la partida siguiente ya puede repetirse sin preguntar** (`-Respuestas <esa carpeta>` o su `conversacion.json`). Hace falta estar delante (la partida completa tiene 5 pausas y cada una espera a tus dos chats). |
+| **Asistido** | La partida se **pausa** en cada intervención (años 50, 150, 250 y guerra +1 y +3), te escribe el prompt con el estado real del mundo y espera tu Enter. | Cuando quieras que los modelos jueguen **también las intervenciones** viendo el mundo. Es la única forma de que decidan con datos reales. | Lo capturado queda guardado: **la partida siguiente ya puede repetirse sin preguntar** (`-Respuestas <esa carpeta>` o su `conversacion.json`). Hace falta estar delante (la partida completa tiene 5 pausas y cada una espera a tus dos chats). |
 
 Se pueden **combinar**: primero el borrador completo y, con `-Modo asistido`, solo se te piden las intervenciones que falten. Si el archivo de una llamada ya existe, **no se pregunta**.
 
 **Obligatorio:** las respuestas de las etapas 1, 2 y 3 de cada modelo (sin ellas la partida no arranca). **Opcional:** cada intervención (`desarrollo-1..3`, `guerra-1..2`): sin archivo, ese modelo **espera**. Las correcciones (`*.correccion.txt`) son opcionales y solo se usan si la respuesta original es inválida.
 
 **Costo en tokens (estimado, 3,5 bytes por token; no medido con ningún tokenizador):** texto de sistema ≈ **11 500 tokens**, `1-borrador-completo.txt` ≈ **12 200**, cada mensaje de intervención 1 000 a 3 000 (el sistema se pega **una sola vez por chat**). Son chats: no cuesta API, pero cuenta contra el límite de uso de tu plan.
-El texto de sistema ya trae el catálogo completo (razas, minerales, biomas, 67 rasgos) y el formato; no hay que explicar nada más al modelo.
+El texto de sistema ya trae el catálogo completo (razas, minerales, biomas, 73 rasgos) y el formato; no hay que explicar nada más al modelo.
 
 ## 3. Carpeta de respuestas
 
@@ -109,7 +144,7 @@ Se pasan al lanzador (`grabar-era.ps1`) o directamente a `node src/worldbox/corr
 | `-Tamano` / `--tamano` | `tiny` 128, `small` 192 (omisión), `standard` 256, `large` 320, `huge` 384 casillas por lado. También `--mapa=N` (N ≥ 12; el puente lo redondea al tamaño más cercano). | Isla más grande o más chica; con más espacio la guerra tarda más en llegar. | **Probado los cinco:** espejo exacto (0 diferencias) y muro completo en todos. Ver §6. No cambia el prompt, que siempre dice «192 por 192». |
 | `-Plantilla` / `--plantilla` | `continent` (omisión), `boring_plains`, `pancake` (las únicas que acepta el puente) | Forma y relieve de la isla. | **Probadas las tres**, con espejo y muro. En 2 de 6 mundos de `boring_plains`/`pancake` una civilización murió antes del año 10 (el rey de una fue matado por un animal y el reino se disolvió); en 0 de 8 de `continent`. Muestra pequeña. |
 | `-MapaGuardado` / `--mapa-guardado` | `NOMBRE` (carpeta `era-mapas\NOMBRE\` en los datos del juego) o `slotN` | Carga ese mapa en lugar de generar uno; misma geografía en cada partida. | **Probado** `simetrico-prueba` (192, ya simétrico: 0 casillas cambiadas; muro en x 94-97). `slotN` **no probado**. Solo lee: no toca tus ranuras de guardado. |
-| `-AnchoMuro` / `--ancho-muro` | `0` (sin muro) o 2 a 16 casillas (omisión 4) | La franja gris de montaña del centro. | **Probado** 0, 4, 8 y 16 (768, 1536, 3072 casillas de muro en small). Con 0 la guerra la declara el motor igual en `anio-muro`; el prompt dirá «MURO de 0 casillas» (solo para pruebas). Cambia el prompt. |
+| `-AnchoMuro` / `--ancho-muro` | `2` (omisión, partida real), `16` (el muro ancho anterior) o `0` (solo prueba sin muro) | Línea de montaña central. Con 2, las dos zonas 8×8 que la tocan quedan sin dueño (franja neutral de 16 casillas) y el vigilante devuelve a quien la cruce. Con 16 el muro ocupa dos columnas de zonas. | Los demás anchos se rechazan. Con 0 la guerra se declara igualmente en `anio-muro`. Cambia el prompt. |
 | `-SinVigilante` / `--sin-vigilante` | — (por omisión el vigilante está **activo**) | El **vigilante del muro** devuelve a su lado (junto a su ciudad más cercana) a toda unidad que cruce o pise el muro; sin él, el muro lo cruzan unidades andando (E9: hasta 64 a la vez en huge pancake). Con este interruptor no vigila: solo para pruebas. | Medido: 0,5 ms por revisión. `-VigilanteModo observar` (`--vigilante-modo=observar`) solo cuenta lo que cruza sin tocarlo; `eliminar` las mata. |
 | `-SinUnicoReino` / `--sin-unico-reino` | — (por omisión **un solo reino por civilización**) | El juego parte a veces un reino en varios (un rey muere sin heredero: cada ciudad con líder se vuelve reino); el puente reúne al instante el derivado al reino principal (mismo nombre, color y bandera). Con este interruptor se ve el 1 vs 1 «sucio» de antes: pruebas. | Medido (E9): 5 escisiones en 480 años, todas reunidas en el mismo pulso. |
 | `-Minerales` / `--cantidad-minerales` | 1 a 24 depósitos por lado (omisión 8) | Puntos de mineral cerca de cada capital. | Cambia el prompt. |
@@ -118,7 +153,7 @@ Se pasan al lanzador (`grabar-era.ps1`) o directamente a `node src/worldbox/corr
 | `-VelocidadGuerra` / `--velocidad-guerra` | igual (omisión **x5**) | Cuánto corre la guerra. | x5 ≈ 10 s por año de mundo (E5). |
 | `-AnioMuro` / `--anio-muro` | entero ≥ 12 (el borrador termina en el año 11); omisión **500** | Año en que cae el muro y empieza la guerra. | Cambia el prompt. |
 | `-AnioLimite` / `--anio-limite` | mayor que `anio-muro`; omisión muro + 150 = **650** | Fin por puntos si siguen vivas las dos. | Cambia el prompt. |
-| `-Intervenciones` / `--intervenciones` | lista creciente, entre 12 y `anio-muro − 1`, p. ej. `150,300,450` (omisión) | Años en que se pregunta a los modelos (desarrollo). | Debe ser mayor que 11 + `anios-espera-rasgos`. Cambia el prompt. |
+| `-Intervenciones` / `--intervenciones` | lista creciente, entre 12 y `anio-muro − 1`, p. ej. `50,150,250` (omisión); la variante `30,150,250` pide también `--anios-espera-rasgos=18` | Años en que se pregunta a los modelos (desarrollo). | Debe ser mayor que 11 + `anios-espera-rasgos`. Cambia el prompt. |
 | `-IntervencionesGuerra` / `--intervenciones-guerra` | años **después** de la caída: `1,3` (omisión) | Intervenciones de guerra. Se omiten si ya hay un solo vivo. | Cambia el prompt. |
 | `--anios-borrador` | ≥ 1 (omisión 5): etapas 2 y 3 en los años 1+N y 1+2N | Cuándo se aplican los rasgos. | Cambia el prompt. |
 | `--anios-espera-rasgos` | 0 a 200 (omisión 20; 0 = sin comprobación) | Plazo para rasgos pendientes. | Cambia el prompt. |
@@ -163,7 +198,7 @@ Por omisión cada reino lleva **el nombre y el color de su modelo** (`web/paleta
 
 Mundo creado con `herramientas/worldbox-era-mundo.mjs` (`-Modo mundo`), seed 3, 20 años a x40, juego sin OBS grabando. Capturas en `privado/worldbox/era-fase0/e8/*.png`.
 
-| Tamaño | Casillas | Generar el mundo | Casillas espejadas | Muro (4) | Años 1-20 a x40 |
+| Tamaño | Casillas | Generar el mundo | Casillas espejadas | Muro (16) | Años 1-20 a x40 |
 |---|---|---|---|---|---|
 | tiny | 128 | 0,43 s | 4 720, 0 diferencias | 512 casillas | 1,27 s por año |
 | small | 192 | 0,5 a 0,6 s (0,9 a 1,2 s en algunas) | ≈ 9 000 a 10 300, 0 diferencias | 768 | 1,27 s por año |
@@ -171,7 +206,7 @@ Mundo creado con `herramientas/worldbox-era-mundo.mjs` (`-Modo mundo`), seed 3, 
 | large | 320 | 1,4 s | 27 334, 0 | 1 280 | 1,27 s por año |
 | huge | 384 | 1,9 s | 36 799, 0 | 1 536 | 1,27 s por año |
 
-* **El espejo y el muro funcionan en los cinco tamaños y en las tres plantillas**, con muro de 0, 4, 8 y 16 y con el mapa guardado `simetrico-prueba` (0 diferencias en las 11 configuraciones).
+* **El espejo funciona en los cinco tamaños y en las tres plantillas.** El formato vigente usa muro 16, alineado a zonas 8×8; muro 0 queda solo para pruebas. Las mediciones históricas con anchos 4 y 8 pertenecen a `era-1.0`.
 * Con 20 años y 4 a 60 habitantes **el tiempo por año de mundo no depende del tamaño** (mediana 1 267 a 1 272 ms). **No medí** 500 años en mapas grandes (más población y edificios sí podrían costar más) ni FPS con OBS grabando.
 * A zoom 211 el mapa entero cabe en pantalla, pero **no queda centrado** (la cámara sigue a una civilización): en `huge` el centro del continente queda a la derecha y el borde inferior se corta. Con `-CamaraAuto` pasa esto; por omisión la cámara es tuya.
 * Un mundo puede acabar muy pronto: lo vi 2 veces de 14 (año 7 y 10, plantillas `pancake` y `boring_plains`). Es azar del juego (animales, hambre), no del código; si pasa, repite.
@@ -197,7 +232,7 @@ Todas desde la carpeta del proyecto. `-Respuestas` es opcional: sin él juegan b
 .\worldbox-puente\grabar-era.ps1 -Modo corto -Respuestas respuestas-era\prueba1 -AnchoMuro 0
 
 # Solo mirar el mapa: crea el mundo y lo deja pausado para explorarlo (Enter suelta el juego)
-.\worldbox-puente\grabar-era.ps1 -Modo mundo -Tamano large -Plantilla pancake -AnchoMuro 8
+.\worldbox-puente\grabar-era.ps1 -Modo mundo -Tamano large -Plantilla pancake -AnchoMuro 16
 .\worldbox-puente\grabar-era.ps1 -Modo mundo -Respuestas respuestas-era\prueba1 -Anios 30      # además avanza 30 años y mide
 
 # Comentar EN VIVO: cámara tuya, interfaz del juego a la vista y un Enter por decisión
@@ -222,11 +257,33 @@ Duraciones (con la velocidad por omisión): corto ≈ 4 min; completo ≈ 37 min
 
 `grabar-era.ps1` imprime este recordatorio, levanta `node src/servidor.js` (puerto 4321) si no está y lo detiene al terminar (si ya estaba abierto, no lo toca).
 
+### Apertura y pausas para narrar
+
+Con `-Manual`, la capa de grabación conduce el inicio con **dos Enter distintos**:
+
+1. Tras crear el mundo muestra una portada de marca con una tarjeta por civilización y sus selecciones iniciales. El mundo permanece pausado. El primer **Enter** quita la portada y presenta el mapa en el año 1.
+2. La capa muestra «Año 1 · mundo pausado». Usa esta vista para explicar el mapa y las reglas. El segundo **Enter** inicia el avance de la partida.
+
+En cada intervención de desarrollo, guerra o cierre, la capa sustituye el HUD compacto por las tarjetas de todas las civilizaciones. Cada tarjeta muestra población, ejército, ciudades, edificios, zonas y elecciones acumuladas; debajo aparece una versión legible de la pregunta y de la respuesta del modelo, sin mostrar el JSON. La partida no continúa hasta tu siguiente Enter.
+
+Los dos encuadres son independientes y respetan sus zonas seguras:
+
+```text
+http://localhost:4321/worldbox-vivo.html?formato=16x9
+http://localhost:4321/worldbox-vivo.html?formato=9x16
+```
+
+Para revisar cada estado sin ejecutar una partida, añade `&demo=portada`, `&demo=inicio`, `&demo=era`, `&demo=guerra` o `&demo=fin`.
+
 ## 9. Qué mirar mientras comentas en vivo
 
 ### En la capa de OBS (`worldbox-vivo.html`)
 
-Año de juego y **fase** (Borrador, Desarrollo, Guerra), estado del **muro** y velocidad; por civilización: población, ciudades, territorio, ejército y puntos, y lo que eligió (raza · mineral · bioma · rasgos) **cuando el reglamento ya lo revela** (tras cerrar las tres etapas); en cada decisión, la acción en una frase y la **justificación** del modelo (máximo 160 caracteres); «Las dos IAs eligen a la vez, sin ver al rival…» mientras piensan; tarjeta final con ganador. Con `-Manual` la decisión queda a la vista hasta tu Enter.
+La capa se reserva para la **portada**, la conversación parafraseada de cada intervención y el **resultado final**. Durante la partida y sus pausas no repite las tarjetas de estadísticas: esas cifras permanecen visibles dentro de WorldBox. Sí conserva el año, la fase, el estado del muro y la velocidad. Con `-Manual` la decisión queda a la vista hasta tu Enter.
+
+### En la interfaz nativa del puente
+
+La interfaz mantiene dos paneles separados. El primero contiene los tres controles visuales: **Árboles**, **Plantas y hongos** y **Edificios**. El segundo muestra permanentemente todos los reinos vivos y sus cifras tomadas del mundo: población, ejército, ciudades, edificios y zonas. La lista admite desplazamiento cuando hay más reinos. Las tarjetas no se ocultan al avanzar ni dependen de la capa de OBS; son la referencia del narrador dentro del juego. Los controles solo cambian visibilidad y no modifican reglas, decisiones ni simulación.
 
 ### En el juego (verificado con capturas de esta tarea, interfaz en español, WorldBox 0.51.2)
 

@@ -34,7 +34,7 @@ test('rasgos FUERTES: a lo sumo uno por civilizacion en el borrador y los extras
   assert.equal(evaluarRasgoExtra('stonefists', { propios: ['high_fecundity'], reserva: 6 }), 'rasgo_fuerte_excedido');
   assert.equal(evaluarRasgoExtra('stonefists', { propios: ['gaia_shield'], reserva: 6 }), null);
   assert.equal(evaluarRasgoExtra('hive_society', { propios: [], reserva: 6 }), null, 'hive_society cuesta 6: solo cabe como extra con toda la reserva');
-  assert.equal(evaluarEleccion(3, { arquitectura: NINGUNO, plano: NINGUNO, edificios: 'hive_society', politica: NINGUNO, sucesion: NINGUNO, impuestos: NINGUNO }).errores[0].codigo, 'presupuesto_excedido', 'no cabe en el borrador');
+  assert.equal(evaluarEleccion(3, { arquitectura: NINGUNO, plano: NINGUNO, edificios: 'hive_society', politica: NINGUNO, sucesion: NINGUNO, impuestos: NINGUNO }).ok, true, 'ahora cabe exactamente con el presupuesto ampliado');
 });
 
 test('calendario: la comprobacion de rasgos pendientes cae despues de la etapa 3 y antes de la primera intervencion; el plazo se valida', () => {
@@ -43,13 +43,13 @@ test('calendario: la comprobacion de rasgos pendientes cae despues de la etapa 3
   assert.equal(PERFIL_ERA.partida.tiposMantenidos.join(), 'cultura,idioma,religion,clan');
 });
 
-test('catalogo catalogo-2 (E5): etiquetas coherentes con la clase, texto con lo medido, excluidos documentados y los dones de combate fuera', () => {
+test('catalogo vigente: etiquetas coherentes con la clase, texto con lo medido, excluidos documentados y los dones de combate fuera', () => {
   const ETIQ = { medido: 'efecto medido', conducta: 'conducta (efecto no medido)', cosmetico: 'sabor' };
-  assert.equal(CATALOGO_ERA.catalogo_version, 'era-1.0.catalogo-2');
+  assert.equal(CATALOGO_ERA.catalogo_version, 'era-1.3.catalogo-1');
   for (const r of CATALOGO_ERA.rasgos) {
-    assert.equal(r.etiqueta, ETIQ[r.clase], r.id); assert.ok(r.e3?.recomendacion && r.confianza, `${r.id} trae su fila de E3`);
-    if (r.clase === 'conducta') assert.match(r.efecto_es, /no medido|no se distinguió/, `${r.id}: la conducta dice que su efecto no se midio`);
-    if (r.tipo === 'clan') assert.match(r.efecto_es, /miembros del clan/, `${r.id}: el efecto de clan dice a quien afecta`);
+    assert.equal(r.etiqueta, ETIQ[r.clase], r.id); assert.ok((r.e3?.recomendacion || r.confianza?.startsWith('Avb:')) && r.confianza, `${r.id} trae evidencia E3 o Avb`);
+    if (r.clase === 'conducta') assert.match(r.efecto_es, /no medido|no se distinguió|duelo|ventaja consistente/, `${r.id}: la conducta declara su evidencia`);
+    if (r.tipo === 'clan') assert.match(r.efecto_es, /miembros del clan|Clan:|clan real/, `${r.id}: el efecto de clan dice a quien afecta`);
   }
   assert.equal(CATALOGO_ERA.rasgos.filter(r => r.clase === 'declarado').length, 0);
   for (const id of ['gift_of_fire', 'gift_of_thunder', 'gift_of_death', 'gift_of_void', 'gift_of_blood', 'unmoving', 'population_small', 'population_moderate', 'bioproduct_gold', 'blood_of_eons', 'eternal_text', 'patriarchy', 'matriarchy', 'solitude_seekers', 'hovering', 'zeal_of_conquest', 'cast_curse']) {
@@ -61,14 +61,14 @@ test('catalogo catalogo-2 (E5): etiquetas coherentes con la clase, texto con lo 
   assert.match(rasgoPorId('dense_dwellings').efecto_es, /×2/); assert.match(rasgoPorId('fast_learners').efecto_es, /×2/); assert.match(rasgoPorId('strict_spelling').efecto_es, /5 → 15/);
   assert.match(CATALOGO_ERA.excluidos.find(x => x.id === 'bioproduct_gold').motivo, /×4 a ×14/);
   for (const s of CATALOGO_ERA.slots) assert.ok(CATALOGO_ERA.rasgos.some(r => r.slot === s.id), `la casilla ${s.id} tiene opciones`);
-  assert.equal(CATALOGO_ERA.rasgos.length, 67);
+  assert.equal(CATALOGO_ERA.rasgos.length, 73);
 });
 
 test('prompt: los rasgos FUERTES, la persistencia y el reembolso se explican con cifras del motor; la guerra puede decidirse antes de una intervencion', () => {
   const s = construirSistemaEra(resolverPartida());
   assert.match(s, /a lo sumo 1 en toda la partida/); assert.match(s, /el motor MANTIENE tus rasgos de cultura, idioma, religión y clan/);
   assert.match(s, /Año 31: el motor comprueba/); assert.match(s, /Año 501: intervención 1 de 2 de la guerra \(1 años después/);
-  assert.match(s, /esa intervención no ocurre/); assert.match(s, /No cabe en el presupuesto de su etapa: solo se obtiene como rasgo_extra/);
+  assert.match(s, /esa intervención no ocurre/); assert.match(s, /rasgo_extra/);
   assert.doesNotMatch(construirSistemaEra(resolverPartida({ aniosEsperaRasgos: 0 })), /el motor comprueba si algún rasgo/);
 });
 

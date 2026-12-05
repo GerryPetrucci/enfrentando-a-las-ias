@@ -8,7 +8,7 @@ import { ranking as clasificar } from './puntuacion.js';
 // aqui solo se arma y se escribe; nada de esto toca las reglas, la puntuacion ni la telemetria.
 // NO importa src/modelos.js (cargaria el .env): la tabla de modelos de abajo se contrasta con ese archivo en una prueba.
 export const VERSION_VIVO = 1;
-export const FASES = Object.freeze(['preparando', 'pensando', 'decidio', 'esperando', 'aplicando', 'turno', 'fin']);
+export const FASES = Object.freeze(['preparando', 'portada', 'inicio', 'pensando', 'decidio', 'esperando', 'aplicando', 'turno', 'fin']);
 export const MAX_RAZON = 160;
 
 // id de proveedor (el de CONTENDIENTES) -> clave de web/paleta.js, que trae el nombre corto y el color.

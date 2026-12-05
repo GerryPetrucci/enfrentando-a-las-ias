@@ -4,6 +4,7 @@
 
 node_modules/
 npm-debug.log*
+__pycache__/
 
 # grabaciones y material pesado de video
 grabaciones/
@@ -45,6 +46,17 @@ data/vivo/
 # No se publican sin revision (AGENTS.md). Lo publicable es resumen-publico.json, que se copia a mano a data/publicas/ cuando el dueno lo apruebe.
 data/era/
 respuestas-era/
+
+# Pokemon Showdown: ARCHIVADO, no se publica (sin permiso de los titulares; decision del dueno, 4-12-2026). Queda solo en este equipo.
+showdown-puente/
+src/showdown/
+src/pruebas/showdown/
+herramientas/showdown-*.mjs
+web/showdown.html
+web/showdown-escena.js
+web/showdown-escena.css
+web/casino/showdown-reproductor.js
+docs/pokemon-showdown.md
 
 # Mod de Stellaris: se regeneran en cada partida con los disenos de los modelos (resultados ineditos): no se versionan.
 stellaris-puente/mod/iapuente/prescripted_countries/

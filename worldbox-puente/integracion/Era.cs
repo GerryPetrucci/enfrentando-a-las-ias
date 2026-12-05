@@ -23,7 +23,10 @@ namespace PuenteWorldBox
     internal sealed class EraConfig
     {
         public bool Espejo;
+        public bool Horizontal;                     // solo llanura: corte arriba/abajo en vez de izquierda/derecha (opciones.llanura.orientacion)
+        public bool Llanura;                      // formato llanura (opciones.llanura): terreno llano de un solo tipo por region; sin espejo
         public int MuroAncho;                       // 0 = sin muro
+        public bool MuroExperimental;               // SOLO MEDICIONES: permite anchos 2..16 sin alinear a zonas (opciones.era.muro.experimental). Sin esto, el ancho es siempre 16.
         public string MuroTipo = "mountains";
         public bool LimpiarFauna = true;
         public bool IgualarArranque = true;
@@ -72,6 +75,22 @@ namespace PuenteWorldBox
 
         public static EraConfig Leer(IDictionary<string, object> d, IList<string> idsFaccion)
         {
+            return Leer(d, idsFaccion, false);
+        }
+
+        /// <summary>`opciones.llanura` (etapa 1): la forma se valida en LlanuraConfig (pura); el resto de las claves son las de la era (biomas, minerales, muro, vigilante, leyes, edad...).</summary>
+        public static EraConfig LeerLlanura(IDictionary<string, object> d, IList<string> idsFaccion)
+        {
+            LlanuraConfig.Validar(d, idsFaccion);
+            Dictionary<string, object> comun = new Dictionary<string, object>(d);
+            comun.Remove("regiones");
+            EraConfig c = Leer(comun, idsFaccion, true);
+            c.Horizontal = LlanuraConfig.Horizontal(d);
+            return c;
+        }
+
+        private static EraConfig Leer(IDictionary<string, object> d, IList<string> idsFaccion, bool llanura)
+        {
             EraConfig c = new EraConfig();
             c.Espejo = Booleano(d, "espejo", false);
             c.LimpiarFauna = Booleano(d, "limpiar_fauna", true);
@@ -86,7 +105,9 @@ namespace PuenteWorldBox
             {
                 Dictionary<string, object> m = v as Dictionary<string, object>;
                 if (m == null) throw Mal("'opciones.era.muro' debe ser un objeto {ancho}.");
-                c.MuroAncho = Entero(m, "ancho", 4, 2, EraJuego.MuroAnchoMaximo);
+                c.MuroExperimental = Booleano(m, "experimental", false);
+                c.MuroAncho = Entero(m, "ancho", 2, 2, EraJuego.MuroAnchoMaximo);
+                if (!c.MuroExperimental && c.MuroAncho != 2 && c.MuroAncho != 16) throw Mal("'opciones.era.muro.ancho' debe ser 2 (muro delgado con franja neutral) o 16 (dos columnas territoriales).");
                 string tipo = Texto(m, "tipo");
                 if (tipo != null)
                 {
@@ -139,7 +160,8 @@ namespace PuenteWorldBox
             c.MapaReinos = Booleano(d, "mapa_reinos", true);
             c.Edad = Texto(d, "edad");
             if (c.Edad != null && Array.IndexOf(EraJuego.EdadesPermitidas, c.Edad) < 0) throw Mal("'opciones.era.edad' debe ser una de: " + string.Join(", ", EraJuego.EdadesPermitidas) + ".");
-            if ((c.Biomas.Count > 0 || c.MuroAncho > 0 || c.Minerales.Count > 0) && !c.Espejo)
+            if (llanura) { c.Llanura = true; c.Espejo = false; if (c.MuroAncho == 0) c.MuroAncho = RegionesLlanura.GrosorPorOmision; }
+            if ((c.Biomas.Count > 0 || c.MuroAncho > 0 || c.Minerales.Count > 0) && !c.Espejo && !llanura)
                 throw Mal("'opciones.era' con biomas, muro o minerales exige espejo:true (mundo simetrico).");
             if (c.Espejo && idsFaccion.Count != 2) throw Mal("'opciones.era.espejo' exige exactamente 2 facciones.");
             return c;
@@ -209,6 +231,16 @@ namespace PuenteWorldBox
 
     internal static class EraJuego
     {
+        // Formato llanura con corte horizontal (arriba/abajo): toda la logica de «izquierda/derecha» se escribe en coordenadas (U, V), con U = el eje que cruza el muro.
+        // Con corte vertical U = x y V = y (nada cambia); con corte horizontal U = y y V = x. Lo fija LlanuraPreparar al reiniciar; cualquier otro formato lo deja en false.
+        public static bool Horizontal;
+        public static int U(WorldTile t) { return OrientacionLlanura.Eje(Horizontal, t.x, t.y); }
+        public static int V(WorldTile t) { return OrientacionLlanura.Cruce(Horizontal, t.x, t.y); }
+        /// <summary>Casilla en coordenadas (u, v) de la orientacion activa.</summary>
+        public static WorldTile Tile(int u, int v) { return Horizontal ? World.world.GetTile(v, u) : World.world.GetTile(u, v); }
+        /// <summary>La casilla espejo (reflejada a lo largo del eje del muro) de una casilla.</summary>
+        public static WorldTile EspejoDe(WorldTile t) { return Tile(MapBox.width - 1 - U(t), V(t)); }
+
         public const int MaxRasgosPorTipoPorDefecto = 6;
         public const int MaxRasgosPorTipoAbsoluto = 12;
         public const int MaxRasgosPorLlamada = 12;
@@ -402,7 +434,8 @@ namespace PuenteWorldBox
             for (int y = 0; y < MapBox.height; y++)
                 for (int x = 0; x < MapBox.width; x++)
                 {
-                    if (x >= x0 && x <= x1) continue;
+                    int u = OrientacionLlanura.Eje(Horizontal, x, y);
+                    if (u >= x0 && u <= x1) continue;
                     WorldTile t = World.world.GetTile(x, y);
                     sb.Append(t.main_type == null ? "-" : t.main_type.id).Append('/').Append(t.top_type == null ? "-" : t.top_type.id).Append(',');
                 }
@@ -411,21 +444,25 @@ namespace PuenteWorldBox
 
         public static string HuellaDelMuro { get; private set; }
 
-        public static int PonerMuro(int ancho, string tipo)
+        public static int PonerMuro(int ancho, string tipo, bool experimental = false)
         {
             if (MuroPuesto) QuitarMuro();
             int w = MapBox.width;
+            if (experimental) { if (ancho < 2 || ancho > 16) throw new ErrorPuente(Codigos.SolicitudInvalida, "El muro experimental debe medir de 2 a 16 casillas."); }
+            else if (ancho != 2 && ancho != 16) throw new ErrorPuente(Codigos.SolicitudInvalida, "El muro debe medir 2 casillas (delgado, con franja neutral de dos zonas) o 16 (dos columnas territoriales de 8).");
             if ((w - ancho) % 2 != 0) throw new ErrorPuente(Codigos.SolicitudInvalida, "El ancho del muro debe tener la misma paridad que el ancho del mapa (" + w + ") para quedar centrado.");
             int x0 = (w - ancho) / 2, x1 = x0 + ancho - 1;
+            if (!experimental && ancho == 16 && (x0 % Juego.LadoZona != 0 || (x1 + 1) % Juego.LadoZona != 0))
+                throw new ErrorPuente(Codigos.SolicitudInvalida, "El muro no coincide con columnas territoriales completas.");
             TileType tt = AssetManager.tiles.get(tipo);
             if (tt == null) throw new ErrorPuente(Codigos.SolicitudInvalida, "Tipo de muro desconocido: " + tipo + ".");
             int n = 0;
             for (int x = x0; x <= x1; x++)
                 for (int y = 0; y < MapBox.height; y++)
                 {
-                    WorldTile t = World.world.GetTile(x, y);
+                    WorldTile t = Tile(x, y);
                     if (t == null) continue;
-                    long k = Clave(x, y);
+                    long k = Clave(t.x, t.y);
                     if (!muroMain.ContainsKey(k)) { muroMain[k] = t.main_type; muroTop[k] = t.top_type; }
                     MapAction.terraformMain(t, tt, false);
                     n++;
@@ -580,8 +617,8 @@ namespace PuenteWorldBox
                 List<string> pi = Pot(bi, f.Tipo), pd = Pot(bd, f.Tipo);
                 if (pi != null && pi.Count > 0) aI = pi[h % pi.Count];
                 if (pd != null && pd.Count > 0) aD = pd[h % pd.Count];
-                if (PonerEdificio(aI, World.world.GetTile(f.X, f.Y)) != null) puestos++; else descartados++;
-                if (PonerEdificio(aD, World.world.GetTile(w - 1 - f.X, f.Y)) != null) puestos++; else descartados++;
+                if (PonerEdificio(aI, Tile(f.X, f.Y)) != null) puestos++; else descartados++;
+                if (PonerEdificio(aD, Tile(w - 1 - f.X, f.Y)) != null) puestos++; else descartados++;
             }
             return new int[] { puestos, descartados };
         }
@@ -600,6 +637,26 @@ namespace PuenteWorldBox
             return n;
         }
 
+        /// <summary>
+        /// Retira la fauna silvestre que aparezca DURANTE la partida (19-11-2026): LimpiarFauna solo limpia al arrancar y un zorro, un mapache o un lobo que aparecieran despues
+        /// podian matar a una civilizacion antes de la guerra. Solo toca a los animales del reino «silvestre» del juego (Kingdom.wild); nunca a quien quedo sin reino (nomadas)
+        /// ni a nadie de una civilizacion. Devuelve cuantos retiro.
+        /// </summary>
+        public static int RetirarFaunaSilvestre(Dictionary<string, int> porTipo = null)
+        {
+            int n = 0;
+            List<Actor> todas = new List<Actor>(World.world.units.units_only_alive);
+            for (int i = 0; i < todas.Count; i++)
+            {
+                Actor a = todas[i];
+                if (a == null || !a.isAlive() || a.kingdom == null) continue;
+                if (a.kingdom.isCiv() || !a.kingdom.wild) continue;
+                string tipo = a.asset != null ? a.asset.id : "?";
+                try { a.dieSimpleNone(); n++; if (porTipo != null) { int previo; porTipo.TryGetValue(tipo, out previo); porTipo[tipo] = previo + 1; } } catch (Exception) { }
+            }
+            return n;
+        }
+
         /// <summary>Posiciones (en la mitad izquierda) para depositos alrededor de un centro: suelo libre, a distancia creciente, a lo sumo uno por zona de 8x8.</summary>
         public static List<WorldTile> PosicionesDepositos(WorldTile centro, int cantidad, int radio, HashSet<long> zonasUsadas, bool izquierda)
         {
@@ -608,13 +665,13 @@ namespace PuenteWorldBox
             for (int dy = -radio; dy <= radio; dy++)
                 for (int dx = -radio; dx <= radio; dx++)
                 {
-                    int x = centro.x + dx, y = centro.y + dy;
+                    int x = U(centro) + dx, y = V(centro) + dy;   // coordenadas (u, v): con corte vertical son (x, y)
                     if (y < 2 || y >= MapBox.height - 2) continue;
                     if (izquierda ? (x < 2 || x >= w / 2 - 2) : (x < w / 2 + 2 || x >= w - 2)) continue;
                     if (dx * dx + dy * dy < 9) continue; // no encima de la ciudad
-                    WorldTile t = World.world.GetTile(x, y);
+                    WorldTile t = Tile(x, y);
                     if (!EsSuelo(t) || t.building != null) continue;
-                    WorldTile e = World.world.GetTile(w - 1 - x, y);
+                    WorldTile e = Tile(w - 1 - x, y);
                     if (!EsSuelo(e) || e.building != null) continue;
                     if (!t.isSameIsland(centro)) continue;
                     cand.Add(t);

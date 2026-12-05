@@ -67,6 +67,7 @@ namespace PuenteWorldBox.Anfitrion
             PruebasReglasAccion();
             PruebasServidorX2();
             PruebasEra();
+            PruebasLlanura();
             Console.WriteLine("AUTOPRUEBA total=" + total + " fallos=" + fallos);
             return fallos == 0 ? 0 : 1;
         }
@@ -992,6 +993,12 @@ namespace PuenteWorldBox.Anfitrion
                     ok = Bombeando(s, delegate() { return Http(p, tk, "POST", "/v1/camara", Cuerpo("", "\"faccion\":\"b\",\"modo\":\"limpio\"")); });
                     Igual(200, ok.Estado, "modo limpio");
                     Igual("b|-|False|limpio", m.UltimaCamara, "modo limpio entregado al mundo");
+                    // modo "mapa": centra el tablero completo, no sigue a nadie y NO pide faccion (solo zoom)
+                    ok = Bombeando(s, delegate() { return Http(p, tk, "POST", "/v1/camara", Cuerpo("", "\"modo\":\"mapa\",\"zoom\":96")); });
+                    Igual(200, ok.Estado, "modo mapa sin faccion: " + ok.Cuerpo);
+                    Igual("|96|False|mapa", m.UltimaCamara, "modo mapa entregado al mundo");
+                    Resp malMapa = Bombeando(s, delegate() { return Http(p, tk, "POST", "/v1/camara", Cuerpo("", "\"modo\":\"panorama\"")); });
+                    Igual(400, malMapa.Estado, "modo desconocido");
                     ok = Bombeando(s, delegate() { return Http(p, tk, "POST", "/v1/camara", Cuerpo("", "\"liberar\":true")); });
                     Igual(200, ok.Estado, "liberar");
                     Igual("|-|True|juego", m.UltimaCamara, "liberar sin faccion");
@@ -1204,6 +1211,8 @@ namespace PuenteWorldBox.Anfitrion
                     Igual(400, r.Estado, "operacion de muro invalida");
                     r = Bombeando(s, delegate() { return Http(p, tk, "POST", "/v1/era/muro", Cuerpo("", "\"operacion\":\"poner\",\"ancho\":99")); });
                     Igual(400, r.Estado, "ancho fuera de rango");
+                    r = Bombeando(s, delegate() { return Http(p, tk, "POST", "/v1/era/muro", Cuerpo("", "\"operacion\":\"poner\",\"ancho\":6")); });
+                    Igual(400, r.Estado, "el muro parcial no se admite");
                     r = Bombeando(s, delegate() { return Http(p, tk, "POST", "/v1/era/muro", Cuerpo("", "\"operacion\":\"quitar\"")); });
                     Igual(200, r.Estado, "muro quitar: " + r.Cuerpo);
                     Igual("muro|quitar|0", m.UltimaEra, "muro entregado");
@@ -1329,6 +1338,10 @@ namespace PuenteWorldBox.Anfitrion
                 List<string> ids = new List<string>(new string[] { "f1", "f2" });
                 Verdad(PresentacionEra.EsHex("#D97757") && PresentacionEra.EsHex("#f4f4f2"), "hex valido en mayusculas y minusculas");
                 Verdad(!PresentacionEra.EsHex("D97757") && !PresentacionEra.EsHex("#D9775") && !PresentacionEra.EsHex("#GG7757") && !PresentacionEra.EsHex(null), "hex invalido");
+                Igual(ContrasteColor.Hueso, ContrasteColor.SimboloPara("#000000"), "insignia clara sobre negro");
+                Igual(ContrasteColor.Noche, ContrasteColor.SimboloPara("#FFFFFF"), "insignia oscura sobre blanco");
+                Igual(ContrasteColor.Hueso, ContrasteColor.SimboloPara("#D97757"), "insignia clara sobre color oscuro de Claude");
+                Lanza<ArgumentException>(delegate() { ContrasteColor.SimboloPara("negro"); }, "contraste rechaza color invalido");
                 Verdad(PresentacionEra.EsNombreSeguro("Reino de Claude") && PresentacionEra.EsNombreSeguro("Tierra-Sol 2") && PresentacionEra.EsNombreSeguro("N'Dar"), "nombres seguros");
                 Verdad(!PresentacionEra.EsNombreSeguro("") && !PresentacionEra.EsNombreSeguro(" Reino") && !PresentacionEra.EsNombreSeguro("Dos  espacios") && !PresentacionEra.EsNombreSeguro("<b>x</b>") && !PresentacionEra.EsNombreSeguro(new string('a', 25)), "nombres inseguros");
                 Verdad(PresentacionEra.EsNombreSeguro(new string('a', 24)), "24 caracteres caben");
@@ -1383,6 +1396,128 @@ namespace PuenteWorldBox.Anfitrion
                 Igual(-1, UnicoReino.Principal(new bool[] { false, false }), "ninguno vive");
                 Igual(0, UnicoReino.ARecoger(new bool[] { false, false }).Count, "nada que reunir");
                 Igual(0, UnicoReino.ARecoger(new bool[] { true, false, false }).Count, "un solo reino vivo: nada que reunir");
+            });
+        }
+
+        // ---------------------------------------------------------------------------------
+        // Formato llanura (etapa 1: 2 regiones): regiones, muro delgado y vigilante, solo logica pura
+        private static void PruebasLlanura()
+        {
+            Prueba("llanura: con 2 regiones en 192x192 el muro de 2 casillas ocupa x=95 y x=96 y las mitades son 0 y 1", delegate()
+            {
+                Igual(0, RegionesLlanura.Region(2, 192, 192, 0, 5), "borde izquierdo");
+                Igual(1, RegionesLlanura.Region(2, 192, 192, 191, 5), "borde derecho");
+                Igual(0, RegionesLlanura.Region(2, 192, 192, 94, 5), "ultima casilla antes del muro");
+                Igual(-1, RegionesLlanura.Region(2, 192, 192, 95, 5), "primera casilla del muro");
+                Igual(-1, RegionesLlanura.Region(2, 192, 192, 96, 5), "segunda casilla del muro");
+                Igual(1, RegionesLlanura.Region(2, 192, 192, 97, 5), "primera casilla despues del muro");
+                Verdad(RegionesLlanura.EnMuro(2, 192, 192, 95, 0, 2) && RegionesLlanura.EnMuro(2, 192, 192, 96, 191, 2), "EnMuro en x=95 y x=96");
+                Verdad(!RegionesLlanura.EnMuro(2, 192, 192, 94, 0, 2) && !RegionesLlanura.EnMuro(2, 192, 192, 97, 0, 2), "fuera del muro");
+            });
+            Prueba("llanura: las 192 filas dan el mismo reparto y las dos regiones tienen exactamente la misma area", delegate()
+            {
+                int[] cuenta = new int[3];
+                for (int x = 0; x < 192; x++)
+                {
+                    int primera = RegionesLlanura.Region(2, 192, 192, x, 0);
+                    for (int y = 0; y < 192; y++)
+                    {
+                        int r = RegionesLlanura.Region(2, 192, 192, x, y);
+                        Igual(primera, r, "x=" + x + " y=" + y);
+                        cuenta[r + 1]++;
+                    }
+                }
+                Igual(cuenta[1], cuenta[2], "area de la region 0 y de la region 1");
+                Igual(2 * 192, cuenta[0], "casillas de muro");
+                Igual(192 * 192, cuenta[0] + cuenta[1] + cuenta[2], "todo el mapa esta repartido");
+            });
+            Prueba("llanura: el vigilante no devuelve una unidad que esta en la franja neutral de SU lado, pero si en el muro o del lado contrario", delegate()
+            {
+                Igual(LadoMuro.Correcto, VigilanteLlanura.Evaluar(0, 2, 192, 192, 90, 5, 2), "region 0 en la franja neutral propia");
+                Igual(LadoMuro.SobreElMuro, VigilanteLlanura.Evaluar(0, 2, 192, 192, 95, 5, 2), "region 0 sobre x=95");
+                Igual(LadoMuro.SobreElMuro, VigilanteLlanura.Evaluar(0, 2, 192, 192, 96, 5, 2), "region 0 sobre x=96");
+                Igual(LadoMuro.LadoContrario, VigilanteLlanura.Evaluar(0, 2, 192, 192, 100, 5, 2), "region 0 en el lado de la region 1");
+                Igual(LadoMuro.Correcto, VigilanteLlanura.Evaluar(1, 2, 192, 192, 100, 5, 2), "region 1 en su lado");
+                Igual(LadoMuro.LadoContrario, VigilanteLlanura.Evaluar(1, 2, 192, 192, 90, 5, 2), "region 1 en el lado de la region 0");
+                Igual(LadoMuro.SobreElMuro, VigilanteLlanura.Evaluar(1, 2, 192, 192, 95, 5, 2), "region 1 sobre el muro");
+            });
+            Prueba("llanura: las zonas de 8x8 que tocan el muro quedan sin dueno (franja neutral de 16) y las demas no", delegate()
+            {
+                Verdad(VigilanteLlanura.ZonaSinDueno(2, 192, 192, 11, 3, 8, 2), "la zona x=88..95 toca el muro");
+                Verdad(VigilanteLlanura.ZonaSinDueno(2, 192, 192, 12, 3, 8, 2), "la zona x=96..103 toca el muro");
+                Verdad(!VigilanteLlanura.ZonaSinDueno(2, 192, 192, 10, 3, 8, 2), "la zona x=80..87 tiene dueno");
+                Verdad(!VigilanteLlanura.ZonaSinDueno(2, 192, 192, 13, 3, 8, 2), "la zona x=104..111 tiene dueno");
+                Verdad(!VigilanteLlanura.ZonaSinDueno(2, 192, 192, 0, 0, 8, 2), "la zona de la esquina tiene dueno");
+                int sinDueno = 0;
+                for (int zx = 0; zx < 24; zx++) for (int zy = 0; zy < 24; zy++) if (VigilanteLlanura.ZonaSinDueno(2, 192, 192, zx, zy, 8, 2)) sinDueno++;
+                Igual(2 * 24, sinDueno, "dos columnas de zonas sin dueno");
+            });
+            Prueba("llanura: en la etapa 1 solo hay 2 regiones y el grosor debe dejar areas iguales", delegate()
+            {
+                Lanza<ArgumentException>(delegate() { RegionesLlanura.Region(3, 192, 192, 10, 10); }, "3 regiones");
+                Lanza<ArgumentException>(delegate() { RegionesLlanura.Region(4, 192, 192, 10, 10); }, "4 regiones");
+                Lanza<ArgumentException>(delegate() { RegionesLlanura.EnMuro(1, 192, 192, 10, 10, 2); }, "1 region");
+                Lanza<ArgumentException>(delegate() { VigilanteLlanura.Evaluar(0, 3, 192, 192, 10, 10, 2); }, "vigilante con 3 regiones");
+                Lanza<ArgumentException>(delegate() { VigilanteLlanura.ZonaSinDueno(3, 192, 192, 1, 1, 8, 2); }, "zonas con 3 regiones");
+                Lanza<ArgumentException>(delegate() { RegionesLlanura.Region(2, 192, 192, 10, 10, 3); }, "grosor impar: areas desiguales");
+                Lanza<ArgumentException>(delegate() { RegionesLlanura.Region(2, 192, 192, 10, 10, 0); }, "grosor 0");
+                Lanza<ArgumentException>(delegate() { RegionesLlanura.Region(2, 190, 192, 10, 10); }, "ancho que no es multiplo de 16");
+            });
+            Prueba("llanura (T9): opciones.llanura valida con 2 regiones, muro de 2, biomas y minerales; sin ella no hay nada que validar", delegate()
+            {
+                List<string> ids = new List<string>(new string[] { "f1", "f2" });
+                Dictionary<string, object> ok = Json.Objeto("regiones", 2L, "muro", Json.Objeto("ancho", 2L), "biomas", Json.Objeto("f1", "biome_grass", "f2", "biome_savanna"));
+                LlanuraConfig.Validar(ok, ids);
+                LlanuraConfig.Validar(Json.Objeto("regiones", 2L), ids);
+                Verdad(!LlanuraConfig.Pedida(Json.Objeto("velocidad", "x5")), "sin llanura no se pide");
+                Verdad(LlanuraConfig.Pedida(Json.Objeto("llanura", Json.Objeto("regiones", 2L))), "con llanura se pide");
+            });
+            Prueba("llanura (T9): llanura y era juntas, regiones distintas de 2 o de las facciones, muro de 16 y claves de era se rechazan con solicitud_invalida", delegate()
+            {
+                List<string> ids = new List<string>(new string[] { "f1", "f2" });
+                Lanza<ErrorPuente>(delegate() { LlanuraConfig.ExigirExclusiva(Json.Objeto("llanura", Json.Objeto("regiones", 2L), "era", Json.Objeto("espejo", true))); }, "llanura y era juntas");
+                Lanza<ErrorPuente>(delegate() { LlanuraConfig.Validar(Json.Objeto("regiones", 3L), ids); }, "3 regiones");
+                Lanza<ErrorPuente>(delegate() { LlanuraConfig.Validar(Json.Objeto("regiones", 4L), ids); }, "4 regiones");
+                Lanza<ErrorPuente>(delegate() { LlanuraConfig.Validar(Json.Objeto("regiones", 1L), ids); }, "1 region");
+                Lanza<ErrorPuente>(delegate() { LlanuraConfig.Validar(Json.Objeto("regiones", 2L), new List<string>(new string[] { "f1", "f2", "f3" })); }, "3 facciones con 2 regiones");
+                Lanza<ErrorPuente>(delegate() { LlanuraConfig.Validar(Json.Objeto(), ids); }, "falta regiones");
+                Lanza<ErrorPuente>(delegate() { LlanuraConfig.Validar(Json.Objeto("regiones", "dos"), ids); }, "regiones no entero");
+                Lanza<ErrorPuente>(delegate() { LlanuraConfig.Validar(Json.Objeto("regiones", 2L, "muro", Json.Objeto("ancho", 16L)), ids); }, "muro de 16");
+                Lanza<ErrorPuente>(delegate() { LlanuraConfig.Validar(Json.Objeto("regiones", 2L, "muro", Json.Objeto("ancho", 2L, "experimental", true)), ids); }, "muro experimental");
+                Lanza<ErrorPuente>(delegate() { LlanuraConfig.Validar(Json.Objeto("regiones", 2L, "espejo", true), ids); }, "espejo es de era");
+                Lanza<ErrorPuente>(delegate() { LlanuraConfig.Validar(Json.Objeto("regiones", 2L, "muro", "ancho"), ids); }, "muro no es objeto");
+            });
+            Prueba("llanura (T9): el guardian libera la zona que toca el muro y la del lado contrario, y no la de su propio lado ni de la franja que no toca", delegate()
+            {
+                Verdad(VigilanteLlanura.ZonaFuera(0, 2, 192, 192, 11, 3, 8, 2), "region 0: la zona x=88..95 toca el muro");
+                Verdad(VigilanteLlanura.ZonaFuera(1, 2, 192, 192, 12, 3, 8, 2), "region 1: la zona x=96..103 toca el muro");
+                Verdad(!VigilanteLlanura.ZonaFuera(0, 2, 192, 192, 10, 3, 8, 2), "region 0 conserva la zona x=80..87");
+                Verdad(!VigilanteLlanura.ZonaFuera(1, 2, 192, 192, 13, 3, 8, 2), "region 1 conserva la zona x=104..111");
+                Verdad(VigilanteLlanura.ZonaFuera(0, 2, 192, 192, 13, 3, 8, 2), "region 0 no puede tener la zona de la region 1");
+                Verdad(VigilanteLlanura.ZonaFuera(1, 2, 192, 192, 10, 3, 8, 2), "region 1 no puede tener la zona de la region 0");
+            });
+            Prueba("llanura (orientacion): horizontal intercambia los ejes (el muro pasa a ser de filas) y vertical los deja como estan", delegate()
+            {
+                Igual(10, OrientacionLlanura.Eje(false, 10, 70), "vertical: el eje es x");
+                Igual(70, OrientacionLlanura.Cruce(false, 10, 70), "vertical: el cruce es y");
+                Igual(70, OrientacionLlanura.Eje(true, 10, 70), "horizontal: el eje es y");
+                Igual(10, OrientacionLlanura.Cruce(true, 10, 70), "horizontal: el cruce es x");
+                // con horizontal, la casilla de arriba del muro (y=94) es de la region 0 y la de abajo (y=97) de la region 1, sea cual sea x
+                Igual(0, RegionesLlanura.Region(2, 192, 192, OrientacionLlanura.Eje(true, 150, 94), OrientacionLlanura.Cruce(true, 150, 94)), "y=94 es region 0");
+                Igual(-1, RegionesLlanura.Region(2, 192, 192, OrientacionLlanura.Eje(true, 3, 95), OrientacionLlanura.Cruce(true, 3, 95)), "y=95 es muro");
+                Igual(-1, RegionesLlanura.Region(2, 192, 192, OrientacionLlanura.Eje(true, 3, 96), OrientacionLlanura.Cruce(true, 3, 96)), "y=96 es muro");
+                Igual(1, RegionesLlanura.Region(2, 192, 192, OrientacionLlanura.Eje(true, 150, 97), OrientacionLlanura.Cruce(true, 150, 97)), "y=97 es region 1");
+            });
+            Prueba("llanura (orientacion): opciones.llanura.orientacion es horizontal por omision y admite vertical; cualquier otra cosa es solicitud_invalida", delegate()
+            {
+                List<string> ids = new List<string>(new string[] { "f1", "f2" });
+                Verdad(LlanuraConfig.Horizontal(Json.Objeto("regiones", 2L)), "sin orientacion: horizontal (por omision)");
+                Verdad(!LlanuraConfig.Horizontal(Json.Objeto("regiones", 2L, "orientacion", "vertical")), "vertical");
+                Verdad(LlanuraConfig.Horizontal(Json.Objeto("regiones", 2L, "orientacion", "horizontal")), "horizontal");
+                LlanuraConfig.Validar(Json.Objeto("regiones", 2L, "orientacion", "horizontal"), ids);
+                LlanuraConfig.Validar(Json.Objeto("regiones", 2L, "orientacion", "vertical"), ids);
+                Lanza<ErrorPuente>(delegate() { LlanuraConfig.Validar(Json.Objeto("regiones", 2L, "orientacion", "diagonal"), ids); }, "orientacion desconocida");
+                Lanza<ErrorPuente>(delegate() { LlanuraConfig.Validar(Json.Objeto("regiones", 2L, "orientacion", 1L), ids); }, "orientacion no es texto");
             });
         }
 

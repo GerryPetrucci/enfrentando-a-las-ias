@@ -33,6 +33,8 @@ namespace PuenteWorldBox
             public int Cuadro0;
             public Action<ResultadoAvance> Termina;
             public string Velocidad;
+            public long UltimoAvisoMs;
+            public double UltimoTiempo;
         }
 
         private sealed class Def
@@ -73,6 +75,9 @@ namespace PuenteWorldBox
         private double t0Escenario;
         private double objetivoEscenario; // tiempo de mundo al que "deberia" ir el escenario: el sobrepaso de un cuadro no se acumula entre turnos
         private int contadorEscenarios;
+        public int RevisionVista { get { return contadorEscenarios; } }
+        /// <summary>Año de la partida para la tarjeta del espectador: 1 + minutos de mundo desde la fundación del escenario (60 s = 1 año, igual que AnioDe). 0 si aún no hay escenario. Solo presentación.</summary>
+        public int AnioVista { get { return contadorEscenarios > 0 ? 1 + (int)Math.Floor(Math.Max(0.0, Juego.TiempoMundo() - t0Escenario) / 60.0) : 0; } }
         private string tamano = "standard", plantilla = "continent", velocidad = "x5";
         private int zonasTotales;
         private int radioCreacion = RadioCreacionPorDefecto; // tiles alrededor de la ciudad donde pueden aparecer unidades creadas
@@ -223,6 +228,15 @@ namespace PuenteWorldBox
                 if (eraObj == null) throw new ErrorPuente(Codigos.SolicitudInvalida, "'opciones.era' debe ser un objeto.");
                 era = EraConfig.Leer(eraObj, idsEra);
             }
+            // opciones.llanura (aditivo, formato llanura): mundo llano de un solo tipo por region. Excluyente con opciones.era.
+            LlanuraConfig.ExigirExclusiva(s.Opciones);
+            object llanuraCruda;
+            if (LlanuraConfig.Pedida(s.Opciones) && s.Opciones.TryGetValue("llanura", out llanuraCruda))
+            {
+                Dictionary<string, object> llanuraObj = llanuraCruda as Dictionary<string, object>;
+                if (llanuraObj == null) throw new ErrorPuente(Codigos.SolicitudInvalida, "'opciones.llanura' debe ser un objeto.");
+                era = EraConfig.LeerLlanura(llanuraObj, idsEra);
+            }
             Dictionary<string, object> eraPrep = null, eraPost = null;
             EraReiniciarEstado();
             EraJuego.RestaurarLeyes();
@@ -282,12 +296,12 @@ namespace PuenteWorldBox
                 Actor[] muestras = new Actor[n];
                 WorldTile centroMapa = World.world.GetTile(MapBox.width / 2, MapBox.height / 2);
                 for (int i = 0; i < n; i++) muestras[i] = Juego.Crear(especies[i], centroMapa);
-                Sitio[] cand = era != null && era.Espejo ? ElegirSitiosEspejo(muestras, 400, margenMuro) : Juego.ElegirSitios(muestras, 400);
+                Sitio[] cand = era != null && (era.Espejo || era.Llanura) ? ElegirSitiosEspejo(muestras, 400, margenMuro) : Juego.ElegirSitios(muestras, 400);
                 bool completo = true;
                 foreach (Sitio st in cand) { if (st == null) completo = false; }
                 if (!completo)
                 {
-                    cand = era != null && era.Espejo ? ElegirSitiosEspejo(muestras, 250, margenMuro) : Juego.ElegirSitios(muestras, 250);
+                    cand = era != null && (era.Espejo || era.Llanura) ? ElegirSitiosEspejo(muestras, 250, margenMuro) : Juego.ElegirSitios(muestras, 250);
                     completo = true;
                     foreach (Sitio st in cand) { if (st == null) completo = false; }
                 }
@@ -333,6 +347,9 @@ namespace PuenteWorldBox
             contadorEscenarios++;
             zonasTotales = Juego.ZonasX * Juego.ZonasY;
             if (era != null) eraPost = EraDespues(era, facciones, sitios);
+            // EraDespues asigna los colores definitivos. Al acercar el zoom,
+            // WorldBox pide tool_flag_* con ids derivados de esos colores.
+            SpritesBanderas.Precargar();
             long msTotal = total.ElapsedMilliseconds;
 
             StringBuilder huella = new StringBuilder();
@@ -355,7 +372,7 @@ namespace PuenteWorldBox
             foreach (Faccion f in facciones)
                 lista.Add(Json.Objeto("id", f.Id, "especie", f.Especie, "nombre", f.Reino.name, "sitio_x", f.SitioX, "sitio_y", f.SitioY, "calidad_sitio", f.CalidadSitio));
             r["facciones"] = lista;
-            if (era != null) r["era"] = Json.Objeto("preparacion", eraPrep, "resultado", eraPost, "espejo", era.Espejo);
+            if (era != null) r["era"] = Json.Objeto("preparacion", eraPrep, "resultado", eraPost, "espejo", era.Espejo, "formato", era.Llanura ? "llanura" : "era");
             return r;
         }
 
@@ -527,6 +544,7 @@ namespace PuenteWorldBox
             if (soltadas > 0) f.PoderesUsados++;
             Dictionary<string, object> efecto = Json.Objeto("objetivo", blanco.Id, "gotas", soltadas, "poder", dropId, "diferido", true, "salud_media_antes_pct", saludAntes,
                 "poderes_usados", f.PoderesUsados);
+            DescribirBlancos(objetivos, efecto);   // diagnostico: donde cayeron las gotas (MundoWorldBoxDiagnostico.cs)
             if (soltadas == 0) return ResultadoAccion.De(ResultadoAccion.SinEfecto, "sin_efecto", "El juego no creo ninguna gota.", efecto);
             return ResultadoAccion.De(ResultadoAccion.Ejecutada, "ok", "Gotas soltadas; el efecto llega al caer.", efecto);
         }
@@ -666,6 +684,7 @@ namespace PuenteWorldBox
             a.Cuadro0 = Time.frameCount;
             a.Termina = alTerminar;
             a.Velocidad = velocidad;
+            a.UltimoTiempo = a.T0;
             avance = a;
             Juego.Pausar(false);
         }
@@ -675,6 +694,12 @@ namespace PuenteWorldBox
         {
             if (!hayEscenario || !Juego.Cargado) return;
             EraTick();
+            // El seguimiento general puede esperar 0,25 s reales, pero el muro no:
+            // a x40 una unidad puede cruzar y actuar durante ese intervalo. La
+            // vigilancia y la reunificacion se ejecutan una vez por cuadro.
+            try { EraUnificar(); } catch (Exception e) { Medir("ERA_UNIFICAR error " + e.GetType().Name + ": " + e.Message); }
+            try { EraVigilar(); } catch (Exception e) { Medir("ERA_VIGILAR error " + e.GetType().Name + ": " + e.Message); }
+            try { EraLimitarTerritorio(); } catch (Exception e) { Medir("ERA_TERRITORIO error " + e.GetType().Name + ": " + e.Message); }
             AvanceEnCurso a = avance;
             if (a == null)
             {
@@ -683,6 +708,17 @@ namespace PuenteWorldBox
                 return;
             }
             double t = Juego.TiempoMundo();
+            if (a.Reloj.ElapsedMilliseconds - a.UltimoAvisoMs >= 15000)
+            {
+                string diagnostico = "AVANCE_ESPERANDO ms=" + a.Reloj.ElapsedMilliseconds
+                    + " pausado=" + Juego.Pausado + " progreso_s=" + (t - a.T0).ToString("R", System.Globalization.CultureInfo.InvariantCulture)
+                    + " intervalo_s=" + (t - a.UltimoTiempo).ToString("R", System.Globalization.CultureInfo.InvariantCulture)
+                    + " cuadros=" + (Time.frameCount - a.Cuadro0) + " vel=" + a.Velocidad;
+                Medir(diagnostico);
+                UnityEngine.Debug.Log("[PuenteWorldBox] " + diagnostico);
+                a.UltimoAvisoMs = a.Reloj.ElapsedMilliseconds;
+                a.UltimoTiempo = t;
+            }
             bool fin = t >= a.Objetivo - 1e-9;
             bool unicoVivo = !fin && VivasCount() <= 1;
             bool vencido = a.Reloj.ElapsedMilliseconds > 170000;
@@ -764,6 +800,17 @@ namespace PuenteWorldBox
                 return Json.Objeto("liberada", true, "enfocada", null, "zoom", cam.getTargetZoom());
             }
             ExigirEscenario();
+            if (modo == "mapa")
+            {
+                // Plano fijo del tablero completo (para grabar): no sigue a nadie y se centra en el medio del mapa. Las coordenadas de una casilla coinciden con las
+                // del mundo del juego (una unidad por casilla); se comprueba en vivo con una captura.
+                seguido = null;
+                MoveCamera.clearFocusUnitOnly();
+                Vector3 pm = Camera.main.transform.position;
+                Camera.main.transform.position = new Vector3(MapBox.width / 2f, MapBox.height / 2f, pm.z);
+                if (zoom.HasValue) cam.setTargetZoom((float)zoom.Value);
+                return Json.Objeto("liberada", false, "modo", "mapa", "zoom", cam.getTargetZoom(), "centro", Json.Objeto("x", MapBox.width / 2, "y", MapBox.height / 2));
+            }
             Faccion f = Buscar(faccion);
             Juego.Estabilizar();
             Actor foco = ElegirFoco(f);

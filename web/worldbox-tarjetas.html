@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tarjetas de WorldBox</title>
+<!-- Tarjetas estaticas de WorldBox llanura para el video por tramos (web/casino/worldbox-tarjetas.js). Las captura herramientas/worldbox-tarjetas.mjs, que tambien sirve datos-tarjetas.json
+     (el reglamento y el catalogo reales). Marca del sitio: sitio.css (Barlow Condensed e Inter locales). -->
+<link rel="stylesheet" href="sitio.css">
+<link rel="stylesheet" href="worldbox-tarjetas.css">
+</head>
+<body class="wt-cuerpo-pagina">
+<main id="wt" class="wt" aria-label="Tarjeta de WorldBox"></main>
+<script type="module">
+  import { htmlDeTarjeta, medidasDeTarjeta } from './casino/worldbox-tarjetas.js';
+  const q = new URLSearchParams(location.search);
+  try {
+    const m = medidasDeTarjeta(q.get('formato') || '16x9');
+    const modelo = await (await fetch('datos-tarjetas.json')).json();
+    const raiz = document.getElementById('wt');
+    raiz.className = `wt wt-${m.formato} wt-t-${q.get('tarjeta')}`;
+    raiz.style.cssText = `--ancho-lienzo:${m.ancho}px;--alto-lienzo:${m.alto}px;--zx:${m.zona.x}px;--zy:${m.zona.y}px;--zw:${m.zona.ancho}px;--zh:${m.zona.alto}px;`;
+    raiz.innerHTML = `<div class="wt-fondo"></div><div class="wt-zona">${htmlDeTarjeta(modelo, q.get('tarjeta'), m.formato)}</div>`;
+    await document.fonts.ready;
+    // Se espera a que cada imagen CARGUE (no a decode()): con una captura grande, el presupuesto de tiempo virtual del navegador sin cabeza se agotaba esperando el decode y la tarjeta quedaba a medias.
+    await Promise.all([...document.images].map((i) => (i.complete ? null : new Promise((ok) => { i.onload = i.onerror = ok; }))));
+    // Autocomprobacion de la zona segura: cuantos elementos se salen de ella o tienen mas contenido que su caja (texto que desborda). Debe ser 0.
+    const zona = raiz.querySelector('.wt-zona'), z = zona.getBoundingClientRect();
+    const fuera = [...zona.querySelectorAll('*')].filter((e) => {
+      const r = e.getBoundingClientRect();
+      return r.width > 0 && (r.left < z.left - 1 || r.right > z.right + 1 || r.top < z.top - 1 || r.bottom > z.bottom + 1 || e.scrollWidth > e.clientWidth + 1);
+    }).length + (zona.scrollHeight > zona.clientHeight + 1 ? 1 : 0);
+    raiz.dataset.fuera = String(fuera);
+    raiz.dataset.lista = '1'; // la herramienta y las pruebas esperan esta marca
+  } catch (err) {
+    document.body.textContent = `No se pudo dibujar: ${err.message}`;
+    document.body.dataset.error = '1';
+  }
+</script>
+</body>
+</html>

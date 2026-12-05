@@ -111,7 +111,7 @@ if ($Referencias) {
         $mod = Join-Path $carpetaMod 'PuenteWorldBox.dll'
         # Mismas referencias que integracion.ps1 (las DLL de Unity piden netstandard 2.1, asi que hace falta netstandard.dll y /nostdlib+).
         $refs = @()
-        foreach ($nombre in @('mscorlib.dll', 'netstandard.dll', 'System.dll', 'System.Core.dll', 'UnityEngine.CoreModule.dll', 'UnityEngine.SharedInternalsModule.dll', 'Assembly-CSharp.dll')) {
+        foreach ($nombre in @('mscorlib.dll', 'netstandard.dll', 'System.dll', 'System.Core.dll', 'UnityEngine.CoreModule.dll', 'UnityEngine.InputLegacyModule.dll', 'UnityEngine.ImageConversionModule.dll', 'UnityEngine.SharedInternalsModule.dll', 'UnityEngine.UI.dll', 'UnityEngine.UIModule.dll', 'UnityEngine.TextRenderingModule.dll', 'UnityEngine.TextCoreTextEngineModule.dll', 'UnityEngine.TextCoreFontEngineModule.dll', 'Assembly-CSharp.dll')) {
             $r = Join-Path $Referencias $nombre
             if (-not (Test-Path -LiteralPath $r)) { throw "Falta $nombre en $Referencias" }
             $refs += "/reference:$r"

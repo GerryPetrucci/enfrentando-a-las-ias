@@ -195,6 +195,17 @@ Piper por un audio humano. Si cambia el texto o necesita mas tiempo, ajustar el
 montaje y los subtitulos. Las marcas del guion son una referencia, no una
 obligacion de leer deprisa.
 
+Tambien se puede narrar con la voz clonada del dueno (Qwen3-TTS, local, Python
+aparte de Node). El flujo, que es el unico camino para generar ese audio: el
+dueno graba de corrido (repite la frase si se equivoca), `voz.py transcribir` le
+devuelve lo que dijo, el devuelve el texto limpio con frases numeradas («1. »,
+«2. »...) y `voz.py narrar` genera cada frase en las dos voces (normal y amable)
+con la duracion que tuvo en su grabacion y una pausa corta entre frases. Un
+script de Resolve importa cada voz en su pista, con un clip por frase para
+cortarlo y ajustarlo al video. Guia, comandos e instalacion:
+`herramientas/voz-clonada/LEEME.md`. La referencia de voz y todo lo generado
+viven en `grabaciones/voz-clonada/` y no se versionan.
+
 ## Revisión local con marca y controles
 
 `herramientas/ver-piloto.mjs` puede generar `REVISAR.html` para cualquier juego

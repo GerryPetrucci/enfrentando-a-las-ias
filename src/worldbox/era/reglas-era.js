@@ -5,13 +5,13 @@ import { ranking } from '../puntuacion.js';
 
 // Reglamento «era» (docs/worldbox-era.md). Cambiar una cifra de este archivo o del catalogo es cambiar el reglamento: se sube
 // RULES_VERSION_ERA (y PROMPT_VERSION_ERA si cambia el texto) y los resultados de versiones distintas no se comparan como equivalentes.
-export const RULES_VERSION_ERA = 'era-1.0';
-export const PROMPT_VERSION_ERA = 'era-1.0';
+export const RULES_VERSION_ERA = 'era-1.4';
+export const PROMPT_VERSION_ERA = 'era-1.5';
 export const CATALOGO_ERA = JSON.parse(readFileSync(new URL('./catalogo-era.json', import.meta.url), 'utf8'));
 export const NINGUNO = 'ninguno';
 
 // Puntos del borrador: tope de costo por etapa y reserva de rasgos extra para las intervenciones (docs/worldbox-era.md, seccion 4).
-export const PRESUPUESTO_PUNTOS = Object.freeze({ etapa1: 4, etapa2: 10, etapa3: 4, rasgo_extra: 6 });
+export const PRESUPUESTO_PUNTOS = Object.freeze({ etapa1: 4, etapa2: 12, etapa3: 6, rasgo_extra: 8 });
 // Intervenciones: 4 puntos de accion y hasta 3 acciones por llamada; los topes por partida coinciden con los de seguridad del puente.
 export const INTERVENCION = Object.freeze({ puntosAccion: 4, maxAcciones: 3, rasgosExtraPorLlamada: 1, topes: Object.freeze({ unidades: 10, poderes: 10, donado: 100 }) });
 // Puntaje del desempate (solo si pasan los anos sin eliminacion). Cuota de cada componente frente al total de las dos civilizaciones, x100.
@@ -21,19 +21,20 @@ export const PERFIL_ERA = Object.freeze({
   nombre: 'era', rules_version: RULES_VERSION_ERA, prompt_version: PROMPT_VERSION_ERA, pesos: PESOS_ERA, victoriaSupervivencia: true,
   partida: Object.freeze({
     facciones: 2, tamanoMapa: 192, plantilla: 'continent', unidadesIniciales: 4, segundosAvance: 60, segundosPorAnio: 60,
-    anioMuro: 500, aniosGuerra: 150, aniosBorrador: 5, intervencionesDesarrollo: Object.freeze([150, 300, 450]), intervencionesGuerra: Object.freeze([1, 3]),
+    anioMuro: 500, aniosGuerra: 150, aniosBorrador: 5, intervencionesDesarrollo: Object.freeze([50, 150, 250]), intervencionesGuerra: Object.freeze([1, 3]),
     // E5: la guerra se juega LENTA (x5, 20 s de mundo por paso) para que se vea y para observar la eliminacion; las intervenciones de guerra son relativas a la caida del muro.
-    velocidadDesarrollo: 'x40', velocidadGuerra: 'x5', segundosAvanceGuerra: 20, muroAncho: 4,
+    velocidadDesarrollo: 'x40', velocidadGuerra: 'x5', segundosAvanceGuerra: 20, muroAncho: 2,
     // E5: cultura, idioma, religion y clan los reemplaza el juego por su cuenta: el puente los mantiene (reaplica lo perdido y aplica lo pendiente en cuanto el objeto existe).
     // Si pasados `aniosEsperaRasgos` anos desde la etapa 3 un rasgo sigue sin poder aplicarse, se informa al modelo y se devuelven los puntos a su reserva.
     tiposMantenidos: Object.freeze(['cultura', 'idioma', 'religion', 'clan']), aniosEsperaRasgos: 20, maxFuertes: 1, edad: 'age_hope', cantidadMinerales: 8, radioMinerales: 14, renovarGuerra: true, revelar: 'borrador',
-    leyes: Object.freeze({ world_law_rebellions: false, world_law_disasters_nature: false, world_law_disasters_other: false }),
+    leyes: Object.freeze({ world_law_rebellions: false, world_law_disasters_nature: false, world_law_disasters_other: false, world_law_animals_spawn: false }), // animals_spawn apagado el 19-11-2026: la fauna silvestre se limpia al arrancar, pero sin esto volvia a aparecer y podia matar a una civilizacion antes de la guerra
     maxTiempoMs: 14_400_000, timeoutMs: 120000, intentosMundo: 3,
   }),
 });
 
 // ---------------------------------------------------------------- catalogo
 export const razasOfrecidas = (cat = CATALOGO_ERA) => cat.razas.filter(r => r.ofrecible);
+export const idJuegoRaza = (id, cat = CATALOGO_ERA) => cat.razas.find(r => r.id === id)?.juego_id ?? id;
 export const rasgosOfrecidos = (cat = CATALOGO_ERA) => cat.rasgos.filter(r => r.ofrecible);
 // Motivos por los que un rasgo elegido NO se aplico y que NO son culpa del modelo: se le devuelven los puntos (a su reserva de rasgos extra).
 export const MOTIVOS_REEMBOLSABLES = Object.freeze(['objeto_ausente', 'no_aplicado', 'perdido', 'faccion_eliminada']);
@@ -169,7 +170,7 @@ export function validarPartida(p) {
   exigir(p.vigilanteModo === undefined || MODOS_VIGILANTE.includes(p.vigilanteModo), 'configuracion_era_invalida');
   exigir(entero(p.anioMuro, 3, 100000) && entero(p.anioLimite, 4, 100000) && p.anioLimite > p.anioMuro && entero(p.aniosBorrador, 1, 1000), 'configuracion_era_invalida');
   exigir(entero(p.segundosAvanceGuerra, 1, 120) && entero(p.aniosEsperaRasgos, 0, 200) && entero(p.maxFuertes, 0, 10) && Array.isArray(p.tiposMantenidos) && p.tiposMantenidos.every(t => ['cultura', 'idioma', 'religion', 'clan', 'reino', 'subespecie'].includes(t)), 'configuracion_era_invalida');
-  exigir(entero(p.segundosAvance, 1, 120) && (p.muroAncho === 0 || entero(p.muroAncho, 2, 16)) && entero(p.cantidadMinerales, 1, 24) && entero(p.radioMinerales, 4, 30) && entero(p.unidadesIniciales, 1, 8) && entero(p.tamanoMapa, 12, 10000), 'configuracion_era_invalida');
+  exigir(entero(p.segundosAvance, 1, 120) && (p.muroAncho === 0 || p.muroAncho === 2 || p.muroAncho === 16) && entero(p.cantidadMinerales, 1, 24) && entero(p.radioMinerales, 4, 30) && entero(p.unidadesIniciales, 1, 8) && entero(p.tamanoMapa, 12, 10000), 'configuracion_era_invalida');
   exigir([p.velocidadDesarrollo, p.velocidadGuerra].every(v => /^x\d{1,2}$/.test(v)) && ['borrador', 'etapa'].includes(p.revelar), 'configuracion_era_invalida');
   const desarrollo = p.intervencionesDesarrollo, guerra = p.intervencionesGuerra, tres = 1 + 2 * p.aniosBorrador;
   exigir(desarrollo.every(a => entero(a, tres + 1, p.anioMuro - 1)) && desarrollo.every((a, i) => i === 0 || a > desarrollo[i - 1]), 'configuracion_era_invalida');

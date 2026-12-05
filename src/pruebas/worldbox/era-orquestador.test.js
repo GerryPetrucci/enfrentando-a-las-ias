@@ -39,7 +39,7 @@ test('partida completa con bots y el simulado: 8 llamadas por modelo, fin por pu
   assert.deepEqual([...new Set(eventos.filter(e => e.tipo === 'decision' && e.llamada.tipo === 'intervencion').map(e => e.llamada.fase))], ['desarrollo', 'guerra']);
   assert.equal(fin.ranking[0].puesto, 1); assert.equal(ganador, fin.ranking[0].participant_id);
   assert.equal(Math.round(Object.values(fin.puntos).reduce((s, v) => s + v, 0) * 10) / 10, 100);
-  assert.equal(fin.consumo.costo, 0); assert.equal(decisiones[0].rules_version, 'era-1.0'); assert.equal(decisiones[0].prompt_version, 'era-1.0');
+  assert.equal(fin.consumo.costo, 0); assert.equal(decisiones[0].rules_version, 'era-1.4'); assert.equal(decisiones[0].prompt_version, 'era-1.5');
   const inicio = eventos.find(e => e.tipo === 'inicio');
   assert.equal(inicio.config.partida.anioMuro, 60); assert.equal(inicio.config.sistema_hash, decisiones[0].sistema_hash);
   assert.equal(new Set(decisiones.map(d => d.sistema_hash)).size, 1, 'el mismo texto de sistema para los dos modelos y todas las llamadas');
@@ -52,10 +52,29 @@ test('equidad del mundo: espejo, muro, minerales en la misma cantidad y radio pa
   const envuelto = { ...sim, era: sim.era, reiniciarEscenario: async d => { pedidos.push(d); return sim.reiniciarEscenario(d); } };
   await correr({ adaptador: envuelto });
   const d = pedidos[0], era = d.opciones.era;
-  assert.equal(era.espejo, true); assert.deepEqual(era.muro, { ancho: 4 }); assert.equal(era.edad, 'age_hope'); assert.equal(era.pausar_edades, true);
-  assert.deepEqual(era.leyes, { world_law_rebellions: false, world_law_disasters_nature: false, world_law_disasters_other: false });
+  assert.equal(era.espejo, true); assert.deepEqual(era.muro, { ancho: 2 }); assert.equal(era.edad, 'age_hope'); assert.equal(era.pausar_edades, true);
+  assert.deepEqual(era.leyes, { world_law_rebellions: false, world_law_disasters_nature: false, world_law_disasters_other: false, world_law_animals_spawn: false });
   assert.equal(era.minerales.length, 2); assert.equal(era.minerales[0].cantidad, era.minerales[1].cantidad); assert.equal(era.minerales[0].radio, era.minerales[1].radio);
   assert.equal(d.opciones.velocidad, 'x40'); assert.equal(d.facciones.length, 2); assert.equal(d.tamano_mapa, 192);
+});
+
+test('las razas del port conservan ids publicos en las decisiones y usan ids internos solo ante el puente', async () => {
+  const sim = crearAdaptadorEraSimulado(), pedidos = [];
+  const adaptador = { ...sim,
+    info: async () => ({ ...await sim.info(), origen: 'puente' }),
+    reiniciarEscenario: async d => {
+      pedidos.push(d);
+      const publico = { unit_goblin_dcport: 'goblin', unit_hive_dcport: 'hive', unit_lizard_dcport: 'lizard' };
+      const r = await sim.reiniciarEscenario({ ...d, facciones: d.facciones.map(x => ({ ...x, especie: publico[x.especie] ?? x.especie })) });
+      return { ...r, facciones: r.facciones.map((x, i) => ({ ...x, especie: d.facciones[i].especie })) };
+    }
+  };
+  const participante = (id, raza) => guionado(id, ctx => ctx.llamada.tipo === 'etapa1'
+    ? { actions: [{ action: 'elegir_inicio', parameters: { raza, mineral: 'mineral_stone', bioma: 'biome_grass' } }], reasoning_summary: 'Eleccion de prueba.' }
+    : crearBotEra('bot-era-economico', 1)(ctx));
+  const { fin } = await correr({ adaptador, participantes: [participante('f1', 'goblin'), participante('f2', 'lizard')] });
+  assert.deepEqual(pedidos[0].facciones.map(x => x.especie), ['unit_goblin_dcport', 'unit_lizard_dcport']);
+  assert.equal(fin.elecciones.f1.raza, 'goblin'); assert.equal(fin.elecciones.f2.raza, 'lizard');
 });
 
 test('borrador a ciegas: sin ver al rival hasta cerrar las tres etapas; con revelar=etapa se ve lo ya cerrado; en las intervenciones se ve todo', async () => {
@@ -87,12 +106,12 @@ test('la etapa 1 y el bioma: una combinacion invalida recibe UNA correccion que 
 });
 
 test('presupuesto de puntos: pasarse en la etapa 2 se corrige una vez; si sigue mal se recorta desde la ultima casilla y cuenta una infraccion por error', async () => {
-  const pasado = { actions: [{ action: 'elegir_rasgos_etapa2', parameters: { ...VACIA2, mente: 'combat_instincts', fisico: 'high_fecundity' } }], reasoning_summary: 'Todo.' };
+  const pasado = { actions: [{ action: 'elegir_rasgos_etapa2', parameters: { ...VACIA2, mente: 'combat_instincts', espiritu: 'magic_blood', fisico: 'bonebreakers' } }], reasoning_summary: 'Todo.' };
   const f1 = guionado('f1', ctx => ctx.llamada.tipo === 'etapa2' ? pasado : crearBotEra('bot-era-economico', 1)(ctx));
   const { fin, decisiones } = await correr({ participantes: [f1, normal('bot-era-militar', 'f2')] });
   assert.equal(decisiones.filter(d => d.participant_id === 'f1' && d.turn_number === 2).length, 2, 'una sola correccion');
   assert.equal(fin.infracciones.f1, 1);
-  assert.deepEqual(fin.elecciones.f1.rasgos, { mente: 'combat_instincts', ...Object.fromEntries(Object.entries(fin.elecciones.f1.rasgos).filter(([k]) => k !== 'mente' && k !== 'fisico')) }, 'se descarta el fisico (casilla de mas abajo) y queda dentro del presupuesto');
+  assert.equal(fin.elecciones.f1.rasgos.espiritu, 'magic_blood', 'se conserva el rasgo anterior al recorte');
   assert.equal(fin.elecciones.f1.rasgos.fisico, undefined); assert.equal(fin.elecciones.f1.rasgos.mente, 'combat_instincts');
   assert.equal(decisiones.find(d => d.participant_id === 'f1' && d.turn_number === 2 && d.intento === 0).errores[0].codigo, 'presupuesto_excedido');
 });
@@ -256,6 +275,9 @@ test('estado en vivo de la era: esquema v1 + campos aditivos, elecciones revelad
   assert.equal(conElegido.facciones[0].elegido.raza, 'Orco'); assert.ok(conElegido.facciones[0].elegido.rasgos.some(r => r.nombre === 'Puños de piedra'));
   assert.ok(conElegido.facciones[0].nombre && conElegido.facciones[0].color && 'ejercito' in conElegido.facciones[0] && 'edificios' in conElegido.facciones[0]);
   assert.ok(escrituras.filter(e => e.fase === 'turno').every(e => e.decision === null), 'cada anio se retira el subtitulo');
+  const portada = escrituras.find(e => e.fase === 'portada'), inicio = escrituras.find(e => e.fase === 'inicio');
+  assert.equal(portada?.anio, 1); assert.equal(inicio?.anio, 1);
+  assert.ok(portada.facciones.every(f => f.elegido?.raza && f.elegido?.mineral), 'la portada trae las elecciones iniciales');
   assert.ok(escrituras.some(e => e.fase === 'pensando' && e.pensando.length === 2), 'los dos piensan a la vez');
   assert.ok(escrituras.some(e => e.fase_era === 'guerra' && e.muro.puesto === false && e.guerra === true && e.velocidad === 'x5'));
   assert.ok(escrituras.some(e => e.fase_era === 'desarrollo' && e.muro.puesto === true && e.velocidad === 'x40'));
@@ -285,7 +307,7 @@ test('CLI --formato=era: una partida, carpeta con eventos, reporte, CSV y linea 
   await conCarpeta(async c => {
     const base = ['--formato=era', '--adaptador=simulado', '--semilla=7', '--partidas=1', '--anio-muro=60', '--anio-limite=90', '--intervenciones=20,35,50', '--intervenciones-guerra=3,15', '--anios-espera-rasgos=5', `--salida=${c}`];
     const r = await main(base);
-    assert.equal(r.length, 1); assert.equal(r[0].formato, 'era'); assert.equal(r[0].rules_version, 'era-1.0'); assert.equal(r[0].completo, true);
+    assert.equal(r.length, 1); assert.equal(r[0].formato, 'era'); assert.equal(r[0].rules_version, 'era-1.4'); assert.equal(r[0].completo, true);
     const linea = JSON.parse(await readFile(join(r[0].carpeta, 'linea-de-tiempo.json'), 'utf8'));
     assert.deepEqual(linea.velocidades, { desarrollo: 'x40', guerra: 'x5' }); assert.equal(linea.anio_muro, 60);
     const rep = JSON.parse(await readFile(join(r[0].carpeta, 'reporte.json'), 'utf8')); assert.equal(rep.formato, 'era');

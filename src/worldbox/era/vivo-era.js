@@ -51,6 +51,8 @@ export function crearEstadoVivoEra({ ruta, participantes, partida, ahora = Date.
     if (e.evento !== undefined) evento = e.evento;
     switch (e.fase) {
       case 'preparando': decision = null; return guardar(armar('preparando'));
+      case 'portada': decision = null; return guardar(armar('portada'));
+      case 'inicio': decision = null; return guardar(armar('inicio'));
       case 'pensando': decision = null; return guardar(armar('pensando', { pensando: e.pensando ?? [] }));
       case 'decidio': case 'aplicando': {
         const i = ids.get(e.activo);
