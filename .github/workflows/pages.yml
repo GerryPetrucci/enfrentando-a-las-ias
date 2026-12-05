@@ -37,6 +37,8 @@ jobs:
           rm -f _sitio/worldbox-vivo.html
           # Plantilla local de las tarjetas de video de Stellaris (herramientas/stellaris-tarjetas.mjs): tampoco se publica.
           rm -f _sitio/stellaris-tarjetas.html _sitio/stellaris-tarjetas.css _sitio/casino/stellaris-tarjetas.js
+          # Herramientas locales de WorldBox (guia del recorte en OBS y plantillas de tarjetas): tampoco se publican.
+          rm -f _sitio/worldbox-guia.html _sitio/worldbox-tarjetas.html _sitio/worldbox-tarjetas.css _sitio/casino/worldbox-tarjetas.js _sitio/casino/worldbox-recorte.js
           # Los modulos y el estilo se piden con ?v=<commit>: el navegador guarda 10 min cada archivo y sin esto podia mezclar una pagina nueva con un modulo viejo.
           sed -i "s/__V__/${GITHUB_SHA::8}/g" _sitio/*.html _sitio/*.js
       - uses: actions/upload-pages-artifact@v5
