@@ -1,0 +1,150 @@
+# Generado por src/stellaris/escenario.js; no editar a mano.
+# Sintaxis del ejemplo estático oficial de Stellaris 4.6.0.
+# Tormentas y monstruos: sin clave de apagado comprobada; verificar en vivo.
+static_galaxy_scenario = {
+ name = "ia_arena"
+ priority = 5
+ supports_shape = elliptical
+ core_radius = 0
+ num_empires = { min = 2 max = 2 }
+ num_empire_default = 2
+ humans_replace_ai_slots = no
+ fallen_empire_default = 0
+ fallen_empire_max = 0
+ marauder_empire_default = 0
+ marauder_empire_max = 0
+ nomad_empire_default = 0
+ nomad_empire_max = 0
+ advanced_empire_default = 0
+ colonizable_planet_odds = 1.0
+ primitive_odds = 0.0
+ crisis_strength = 0.0
+ num_wormhole_pairs = { min = 0 max = 0 }
+ num_wormhole_pairs_default = 0
+ num_gateways = { min = 0 max = 0 }
+ num_gateways_default = 0
+ random_hyperlanes = no
+ system = { id = "0" name = "" position = { x = 40.450849719 y = -29.389262615 } initializer = ia_neutro_init }
+ system = { id = "1" name = "" position = { x = 48.907380037 y = -10.395584541 } initializer = ia_neutro_init }
+ system = { id = "2" name = "" position = { x = 48.907380037 y = 10.395584541 } initializer = ia_neutro_init }
+ system = { id = "3" name = "" position = { x = 40.450849719 y = 29.389262615 } initializer = ia_neutro_init }
+ system = { id = "4" name = "" position = { x = 80.901699437 y = -58.778525229 } initializer = ia_neutro_init }
+ system = { id = "5" name = "" position = { x = 97.814760073 y = -20.791169082 } initializer = ia_neutro_init }
+ system = { id = "6" name = "" position = { x = 97.814760073 y = 20.791169082 } initializer = ia_neutro_init }
+ system = { id = "7" name = "" position = { x = 80.901699437 y = 58.778525229 } initializer = ia_neutro_init }
+ system = { id = "8" name = "" position = { x = 121.352549156 y = -88.167787844 } initializer = ia_neutro_init }
+ system = { id = "9" name = "" position = { x = 146.72214011 y = -31.186753623 } initializer = ia_neutro_init }
+ system = { id = "10" name = "" position = { x = 146.72214011 y = 31.186753623 } initializer = ia_neutro_init }
+ system = { id = "11" name = "" position = { x = 121.352549156 y = 88.167787844 } initializer = ia_neutro_init }
+ system = { id = "12" name = "" position = { x = 161.803398875 y = -117.557050458 } initializer = ia_neutro_init }
+ system = { id = "13" name = "" position = { x = 195.629520147 y = -41.582338164 } initializer = ia_neutro_init }
+ system = { id = "14" name = "" position = { x = 195.629520147 y = 41.582338164 } initializer = ia_casa_1_init spawn_design = ia_modelo_1 }
+ system = { id = "15" name = "" position = { x = 161.803398875 y = 117.557050458 } initializer = ia_neutro_init }
+ system = { id = "16" name = "" position = { x = 5.226423163 y = 49.726094768 } initializer = ia_neutro_init }
+ system = { id = "17" name = "" position = { x = -15.450849719 y = 47.552825815 } initializer = ia_neutro_init }
+ system = { id = "18" name = "" position = { x = -33.456530318 y = 37.157241274 } initializer = ia_neutro_init }
+ system = { id = "19" name = "" position = { x = -45.677272882 y = 20.336832154 } initializer = ia_neutro_init }
+ system = { id = "20" name = "" position = { x = 10.452846327 y = 99.452189537 } initializer = ia_neutro_init }
+ system = { id = "21" name = "" position = { x = -30.901699437 y = 95.10565163 } initializer = ia_neutro_init }
+ system = { id = "22" name = "" position = { x = -66.913060636 y = 74.314482548 } initializer = ia_neutro_init }
+ system = { id = "23" name = "" position = { x = -91.354545764 y = 40.673664308 } initializer = ia_neutro_init }
+ system = { id = "24" name = "" position = { x = 15.67926949 y = 149.178284305 } initializer = ia_neutro_init }
+ system = { id = "25" name = "" position = { x = -46.352549156 y = 142.658477444 } initializer = ia_neutro_init }
+ system = { id = "26" name = "" position = { x = -100.369590954 y = 111.471723822 } initializer = ia_neutro_init }
+ system = { id = "27" name = "" position = { x = -137.031818646 y = 61.010496461 } initializer = ia_neutro_init }
+ system = { id = "28" name = "" position = { x = 20.905692654 y = 198.904379074 } initializer = ia_neutro_init }
+ system = { id = "29" name = "" position = { x = -61.803398875 y = 190.211303259 } initializer = ia_neutro_init }
+ system = { id = "30" name = "" position = { x = -133.826121272 y = 148.628965095 } initializer = ia_casa_2_init spawn_design = ia_modelo_2 }
+ system = { id = "31" name = "" position = { x = -182.709091529 y = 81.347328615 } initializer = ia_neutro_init }
+ system = { id = "32" name = "" position = { x = -45.677272882 y = -20.336832154 } initializer = ia_neutro_init }
+ system = { id = "33" name = "" position = { x = -33.456530318 y = -37.157241274 } initializer = ia_neutro_init }
+ system = { id = "34" name = "" position = { x = -15.450849719 y = -47.552825815 } initializer = ia_neutro_init }
+ system = { id = "35" name = "" position = { x = 5.226423163 y = -49.726094768 } initializer = ia_neutro_init }
+ system = { id = "36" name = "" position = { x = -91.354545764 y = -40.673664308 } initializer = ia_neutro_init }
+ system = { id = "37" name = "" position = { x = -66.913060636 y = -74.314482548 } initializer = ia_neutro_init }
+ system = { id = "38" name = "" position = { x = -30.901699437 y = -95.10565163 } initializer = ia_neutro_init }
+ system = { id = "39" name = "" position = { x = 10.452846327 y = -99.452189537 } initializer = ia_neutro_init }
+ system = { id = "40" name = "" position = { x = -137.031818646 y = -61.010496461 } initializer = ia_neutro_init }
+ system = { id = "41" name = "" position = { x = -100.369590954 y = -111.471723822 } initializer = ia_neutro_init }
+ system = { id = "42" name = "" position = { x = -46.352549156 y = -142.658477444 } initializer = ia_neutro_init }
+ system = { id = "43" name = "" position = { x = 15.67926949 y = -149.178284305 } initializer = ia_neutro_init }
+ system = { id = "44" name = "" position = { x = -182.709091529 y = -81.347328615 } initializer = ia_neutro_init }
+ system = { id = "45" name = "" position = { x = -133.826121272 y = -148.628965095 } initializer = ia_neutro_init }
+ system = { id = "46" name = "" position = { x = -61.803398875 y = -190.211303259 } initializer = ia_casa_3_init spawn_design = ia_modelo_3 }
+ system = { id = "47" name = "" position = { x = 20.905692654 y = -198.904379074 } initializer = ia_neutro_init }
+ add_hyperlane = { from = "0" to = "1" }
+ add_hyperlane = { from = "0" to = "4" }
+ add_hyperlane = { from = "1" to = "2" }
+ add_hyperlane = { from = "1" to = "5" }
+ add_hyperlane = { from = "2" to = "3" }
+ add_hyperlane = { from = "2" to = "6" }
+ add_hyperlane = { from = "3" to = "7" }
+ add_hyperlane = { from = "4" to = "5" }
+ add_hyperlane = { from = "4" to = "8" }
+ add_hyperlane = { from = "5" to = "6" }
+ add_hyperlane = { from = "5" to = "9" }
+ add_hyperlane = { from = "6" to = "7" }
+ add_hyperlane = { from = "6" to = "10" }
+ add_hyperlane = { from = "7" to = "11" }
+ add_hyperlane = { from = "8" to = "9" }
+ add_hyperlane = { from = "8" to = "12" }
+ add_hyperlane = { from = "9" to = "10" }
+ add_hyperlane = { from = "9" to = "13" }
+ add_hyperlane = { from = "10" to = "11" }
+ add_hyperlane = { from = "10" to = "14" }
+ add_hyperlane = { from = "11" to = "15" }
+ add_hyperlane = { from = "12" to = "13" }
+ add_hyperlane = { from = "13" to = "14" }
+ add_hyperlane = { from = "14" to = "15" }
+ add_hyperlane = { from = "3" to = "16" }
+ add_hyperlane = { from = "16" to = "17" }
+ add_hyperlane = { from = "16" to = "20" }
+ add_hyperlane = { from = "17" to = "18" }
+ add_hyperlane = { from = "17" to = "21" }
+ add_hyperlane = { from = "18" to = "19" }
+ add_hyperlane = { from = "18" to = "22" }
+ add_hyperlane = { from = "19" to = "23" }
+ add_hyperlane = { from = "20" to = "21" }
+ add_hyperlane = { from = "20" to = "24" }
+ add_hyperlane = { from = "21" to = "22" }
+ add_hyperlane = { from = "21" to = "25" }
+ add_hyperlane = { from = "22" to = "23" }
+ add_hyperlane = { from = "22" to = "26" }
+ add_hyperlane = { from = "23" to = "27" }
+ add_hyperlane = { from = "24" to = "25" }
+ add_hyperlane = { from = "24" to = "28" }
+ add_hyperlane = { from = "25" to = "26" }
+ add_hyperlane = { from = "25" to = "29" }
+ add_hyperlane = { from = "26" to = "27" }
+ add_hyperlane = { from = "26" to = "30" }
+ add_hyperlane = { from = "27" to = "31" }
+ add_hyperlane = { from = "28" to = "29" }
+ add_hyperlane = { from = "29" to = "30" }
+ add_hyperlane = { from = "30" to = "31" }
+ add_hyperlane = { from = "19" to = "32" }
+ add_hyperlane = { from = "32" to = "33" }
+ add_hyperlane = { from = "32" to = "36" }
+ add_hyperlane = { from = "33" to = "34" }
+ add_hyperlane = { from = "33" to = "37" }
+ add_hyperlane = { from = "34" to = "35" }
+ add_hyperlane = { from = "34" to = "38" }
+ add_hyperlane = { from = "35" to = "39" }
+ add_hyperlane = { from = "36" to = "37" }
+ add_hyperlane = { from = "36" to = "40" }
+ add_hyperlane = { from = "37" to = "38" }
+ add_hyperlane = { from = "37" to = "41" }
+ add_hyperlane = { from = "38" to = "39" }
+ add_hyperlane = { from = "38" to = "42" }
+ add_hyperlane = { from = "39" to = "43" }
+ add_hyperlane = { from = "40" to = "41" }
+ add_hyperlane = { from = "40" to = "44" }
+ add_hyperlane = { from = "41" to = "42" }
+ add_hyperlane = { from = "41" to = "45" }
+ add_hyperlane = { from = "42" to = "43" }
+ add_hyperlane = { from = "42" to = "46" }
+ add_hyperlane = { from = "43" to = "47" }
+ add_hyperlane = { from = "44" to = "45" }
+ add_hyperlane = { from = "45" to = "46" }
+ add_hyperlane = { from = "46" to = "47" }
+ add_hyperlane = { from = "35" to = "0" }
+}

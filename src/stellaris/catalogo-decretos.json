@@ -1,0 +1,223 @@
+{
+  "rules_version": "decretos-1.1",
+  "efectos": {
+    "archivo": "docs-juego/effects.log",
+    "regla": "set_ai_personality:2529; set_policy:1303; add_edict:3503; declare_war; every_war:6916; remove_war_participant:1366; set_truce:1517; claves contrastadas con Stellaris 4.6.0"
+  },
+  "postura": {
+    "ciencia": {
+      "clave": "erudite_explorers",
+      "verificada": true,
+      "fuente": {
+        "archivo": "common/personalities/00_personalities.txt",
+        "regla": "erudite_explorers"
+      }
+    },
+    "conquista": {
+      "clave": "hegemonic_imperialists",
+      "verificada": true,
+      "fuente": {
+        "archivo": "common/personalities/00_personalities.txt",
+        "regla": "hegemonic_imperialists"
+      }
+    },
+    "comercio": {
+      "clave": "ruthless_capitalists",
+      "verificada": true,
+      "fuente": {
+        "archivo": "common/personalities/00_personalities.txt",
+        "regla": "ruthless_capitalists"
+      },
+      "evidencia": "privado/stellaris-spike/BITACORA.md 2026-11-23 23:20 (3 pasadas; economia civil/equilibrada: 2 imperios)"
+    },
+    "paz": {
+      "clave": "peaceful_traders",
+      "verificada": true,
+      "fuente": {
+        "archivo": "common/personalities/00_personalities.txt",
+        "regla": "peaceful_traders"
+      },
+      "evidencia": "privado/stellaris-spike/BITACORA.md 2026-11-23 23:20 (3 pasadas; economia civil/equilibrada: 2 imperios)"
+    },
+    "honor": {
+      "clave": "honorbound_warriors",
+      "verificada": true,
+      "fuente": {
+        "archivo": "common/personalities/00_personalities.txt",
+        "regla": "honorbound_warriors"
+      },
+      "evidencia": "privado/stellaris-spike/BITACORA.md 2026-11-23 23:20 (3 pasadas; economia civil/equilibrada: 2 imperios)"
+    },
+    "cooperacion": {
+      "clave": "federation_builders",
+      "verificada": true,
+      "fuente": {
+        "archivo": "common/personalities/00_personalities.txt",
+        "regla": "federation_builders"
+      },
+      "evidencia": "privado/stellaris-spike/BITACORA.md 2026-11-23 23:20 (3 pasadas; economia civil/equilibrada: 2 imperios)"
+    }
+  },
+  "politica": {
+    "economia": {
+      "clave": "economic_policy",
+      "fuente": {
+        "archivo": "common/policies/00_policies.txt",
+        "regla": "economic_policy / option.name"
+      },
+      "opciones": {
+        "civil": {
+          "clave": "economic_policy_civilian",
+          "verificada": true,
+          "fuente": {
+            "archivo": "common/policies/00_policies.txt",
+            "regla": "economic_policy / option.name = economic_policy_civilian"
+          },
+          "evidencia": "privado/stellaris-spike/BITACORA.md 2026-11-23 23:20 (3 pasadas; economia civil/equilibrada: 2 imperios)"
+        },
+        "equilibrada": {
+          "clave": "economic_policy_balanced",
+          "verificada": true,
+          "fuente": {
+            "archivo": "common/policies/00_policies.txt",
+            "regla": "economic_policy / option.name = economic_policy_balanced"
+          },
+          "evidencia": "privado/stellaris-spike/BITACORA.md 2026-11-23 23:20 (3 pasadas; economia civil/equilibrada: 2 imperios)"
+        },
+        "militar": {
+          "clave": "economic_policy_military",
+          "verificada": true,
+          "fuente": {
+            "archivo": "common/policies/00_policies.txt",
+            "regla": "economic_policy / option.name = economic_policy_military"
+          }
+        }
+      }
+    },
+    "guerra": {
+      "clave": "war_philosophy",
+      "fuente": {
+        "archivo": "common/policies/00_policies.txt",
+        "regla": "war_philosophy / option.name"
+      },
+      "opciones": {
+        "sin_restriccion": {
+          "clave": "unrestricted_wars",
+          "verificada": true,
+          "fuente": {
+            "archivo": "common/policies/00_policies.txt",
+            "regla": "war_philosophy / option.name = unrestricted_wars"
+          },
+          "evidencia": "privado/stellaris-spike/BITACORA.md 2026-11-23 23:20 (3 pasadas; economia civil/equilibrada: 2 imperios)"
+        },
+        "liberacion": {
+          "clave": "liberation_wars",
+          "verificada": true,
+          "fuente": {
+            "archivo": "common/policies/00_policies.txt",
+            "regla": "war_philosophy / option.name = liberation_wars"
+          },
+          "evidencia": "privado/stellaris-spike/BITACORA.md 2026-11-23 23:20 (3 pasadas; economia civil/equilibrada: 2 imperios)"
+        },
+        "ninguna": {
+          "clave": "no_wars",
+          "verificada": true,
+          "fuente": {
+            "archivo": "common/policies/00_policies.txt",
+            "regla": "war_philosophy / option.name = no_wars"
+          }
+        }
+      }
+    }
+  },
+  "edicto": {
+    "investigacion": {
+      "clave": "research_subsidies",
+      "verificada": true,
+      "fuente": {
+        "archivo": "common/edicts/00_edicts.txt",
+        "regla": "research_subsidies"
+      }
+    },
+    "mineria": {
+      "clave": "mining_subsidies",
+      "verificada": true,
+      "fuente": {
+        "archivo": "common/edicts/00_edicts.txt",
+        "regla": "mining_subsidies"
+      }
+    },
+    "industria": {
+      "clave": "industrial_subsidies",
+      "verificada": true,
+      "fuente": {
+        "archivo": "common/edicts/00_edicts.txt",
+        "regla": "industrial_subsidies"
+      },
+      "evidencia": "privado/stellaris-spike/BITACORA.md 2026-11-23 23:20 (3 pasadas; economia civil/equilibrada: 2 imperios)"
+    },
+    "flota": {
+      "clave": "fleet_supremacy",
+      "verificada": true,
+      "fuente": {
+        "archivo": "common/edicts/00_edicts.txt",
+        "regla": "fleet_supremacy"
+      },
+      "evidencia": "privado/stellaris-spike/BITACORA.md 2026-11-23 23:20 (3 pasadas; economia civil/equilibrada: 2 imperios)"
+    },
+    "frontera": {
+      "clave": "fortify_the_border",
+      "verificada": true,
+      "fuente": {
+        "archivo": "common/edicts/00_edicts.txt",
+        "regla": "fortify_the_border"
+      },
+      "evidencia": "privado/stellaris-spike/BITACORA.md 2026-11-23 23:20 (3 pasadas; economia civil/equilibrada: 2 imperios)"
+    },
+    "exploracion": {
+      "clave": "map_the_stars",
+      "verificada": true,
+      "fuente": {
+        "archivo": "common/edicts/00_edicts.txt",
+        "regla": "map_the_stars"
+      },
+      "evidencia": "privado/stellaris-spike/BITACORA.md 2026-11-23 23:20 (3 pasadas; economia civil/equilibrada: 2 imperios)"
+    },
+    "capacidad": {
+      "clave": "capacity_subsidies",
+      "verificada": true,
+      "fuente": {
+        "archivo": "common/edicts/00_edicts.txt",
+        "regla": "capacity_subsidies"
+      },
+      "evidencia": "privado/stellaris-spike/BITACORA.md 2026-11-23 23:20 (3 pasadas; economia civil/equilibrada: 2 imperios)"
+    },
+    "agricultura": {
+      "clave": "farming_subsidies",
+      "verificada": true,
+      "fuente": {
+        "archivo": "common/edicts/00_edicts.txt",
+        "regla": "farming_subsidies"
+      },
+      "evidencia": "privado/stellaris-spike/BITACORA.md 2026-11-23 23:20 (3 pasadas; economia civil/equilibrada: 2 imperios)"
+    }
+  },
+  "diplomacia": {
+    "declarar_guerra": {
+      "clave": "wg_conquest",
+      "verificada": true,
+      "fuente": {
+        "archivo": "common/war_goals/00_war_goals.txt",
+        "regla": "wg_conquest; spec §5: 4/4"
+      }
+    },
+    "firmar_paz": {
+      "clave": "war",
+      "verificada": true,
+      "fuente": {
+        "archivo": "docs-juego/effects.log",
+        "regla": "every_war:6916, remove_war_participant:1366, set_truce:1517; spec §5: 2/2"
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+# Asignación inicial separada del volcado anual; nunca renumera supervivientes.
+on_game_start = { events = { ia_puente.2 ia_puente.3 } }
+on_yearly_pulse = { events = { ia_puente.1 } }
+# Volcado encadenado tras asignar asientos (funciona dentro del tick de inicio; desde la consola NO dispara).
+ia_puente_volcar = { events = { ia_puente.1 } }

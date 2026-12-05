@@ -35,6 +35,8 @@ jobs:
           cp -r data _sitio/data
           # Herramienta local de grabacion (capa de OBS para WorldBox): no se publica; el sitio es solo de Lobo en la Aldea.
           rm -f _sitio/worldbox-vivo.html
+          # Plantilla local de las tarjetas de video de Stellaris (herramientas/stellaris-tarjetas.mjs): tampoco se publica.
+          rm -f _sitio/stellaris-tarjetas.html _sitio/stellaris-tarjetas.css _sitio/casino/stellaris-tarjetas.js
           # Los modulos y el estilo se piden con ?v=<commit>: el navegador guarda 10 min cada archivo y sin esto podia mezclar una pagina nueva con un modulo viejo.
           sed -i "s/__V__/${GITHUB_SHA::8}/g" _sitio/*.html _sitio/*.js
       - uses: actions/upload-pages-artifact@v5

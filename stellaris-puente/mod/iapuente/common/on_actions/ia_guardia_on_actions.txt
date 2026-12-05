@@ -1,0 +1,7 @@
+# Guardián «nada ajeno» (ver events/ia_guardia_eventos.txt). Los on_actions se suman a los del juego.
+# Sin on_country_created: disolver un país recién creado sin planetas hace perder el planeta que recibe después (probado en vivo).
+on_monthly_pulse = { events = { ia_guardia.3 ia_guardia.2 } }
+on_rebels_take_colony_owner_switched = { events = { ia_guardia.2 } }
+
+on_becoming_subject = { events = { ia_guardia.4 } }
+on_join_federation = { events = { ia_guardia.5 } }

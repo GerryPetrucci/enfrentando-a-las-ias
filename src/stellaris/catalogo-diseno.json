@@ -1,0 +1,582 @@
+{
+  "rules_version": "decretos-1.1",
+  "juego": "Stellaris 4.6.0",
+  "restricciones_generales": {
+    "fuente": {
+      "archivo": "common/ethics/00_ethics.txt",
+      "regla": "Spec §4: 3 puntos, no gestalt; se ofrecen variantes normales y fanáticas de las cuatro categorías (sin absolutas). Una variante por categoría evita opuestos y duplicados."
+    },
+    "puntos_etica": 3,
+    "rasgos_positivos": 2,
+    "coste_rasgo": 1,
+    "civicos": 2
+  },
+  "eticas": {
+    "autoritaria": {
+      "clave": "ethic_authoritarian",
+      "coste": 1,
+      "categoria": "col",
+      "opuesta": "igualitaria",
+      "fuente": {
+        "archivo": "common/ethics/00_ethics.txt",
+        "regla": "ethic_authoritarian: cost, category=col, category_opposite en igualitaria"
+      }
+    },
+    "autoritaria_fanatica": {
+      "clave": "ethic_fanatic_authoritarian",
+      "coste": 2,
+      "categoria": "col",
+      "opuesta": "igualitaria",
+      "fuente": {
+        "archivo": "common/ethics/00_ethics.txt",
+        "regla": "ethic_fanatic_authoritarian: cost, category=col, category_opposite en igualitaria"
+      }
+    },
+    "igualitaria": {
+      "clave": "ethic_egalitarian",
+      "coste": 1,
+      "categoria": "col",
+      "opuesta": "autoritaria",
+      "fuente": {
+        "archivo": "common/ethics/00_ethics.txt",
+        "regla": "ethic_egalitarian: cost, category=col, category_opposite en igualitaria"
+      }
+    },
+    "igualitaria_fanatica": {
+      "clave": "ethic_fanatic_egalitarian",
+      "coste": 2,
+      "categoria": "col",
+      "opuesta": "autoritaria",
+      "fuente": {
+        "archivo": "common/ethics/00_ethics.txt",
+        "regla": "ethic_fanatic_egalitarian: cost, category=col, category_opposite en igualitaria"
+      }
+    },
+    "xenofoba": {
+      "clave": "ethic_xenophobe",
+      "coste": 1,
+      "categoria": "xen",
+      "opuesta": "xenofila",
+      "fuente": {
+        "archivo": "common/ethics/00_ethics.txt",
+        "regla": "ethic_xenophobe: cost, category=xen, category_opposite en xenofila"
+      }
+    },
+    "xenofoba_fanatica": {
+      "clave": "ethic_fanatic_xenophobe",
+      "coste": 2,
+      "categoria": "xen",
+      "opuesta": "xenofila",
+      "fuente": {
+        "archivo": "common/ethics/00_ethics.txt",
+        "regla": "ethic_fanatic_xenophobe: cost, category=xen, category_opposite en xenofila"
+      }
+    },
+    "xenofila": {
+      "clave": "ethic_xenophile",
+      "coste": 1,
+      "categoria": "xen",
+      "opuesta": "xenofoba",
+      "fuente": {
+        "archivo": "common/ethics/00_ethics.txt",
+        "regla": "ethic_xenophile: cost, category=xen, category_opposite en xenofila"
+      }
+    },
+    "xenofila_fanatica": {
+      "clave": "ethic_fanatic_xenophile",
+      "coste": 2,
+      "categoria": "xen",
+      "opuesta": "xenofoba",
+      "fuente": {
+        "archivo": "common/ethics/00_ethics.txt",
+        "regla": "ethic_fanatic_xenophile: cost, category=xen, category_opposite en xenofila"
+      }
+    },
+    "militarista": {
+      "clave": "ethic_militarist",
+      "coste": 1,
+      "categoria": "mil",
+      "opuesta": "pacifista",
+      "fuente": {
+        "archivo": "common/ethics/00_ethics.txt",
+        "regla": "ethic_militarist: cost, category=mil, category_opposite en pacifista"
+      }
+    },
+    "militarista_fanatica": {
+      "clave": "ethic_fanatic_militarist",
+      "coste": 2,
+      "categoria": "mil",
+      "opuesta": "pacifista",
+      "fuente": {
+        "archivo": "common/ethics/00_ethics.txt",
+        "regla": "ethic_fanatic_militarist: cost, category=mil, category_opposite en pacifista"
+      }
+    },
+    "pacifista": {
+      "clave": "ethic_pacifist",
+      "coste": 1,
+      "categoria": "mil",
+      "opuesta": "militarista",
+      "fuente": {
+        "archivo": "common/ethics/00_ethics.txt",
+        "regla": "ethic_pacifist: cost, category=mil, category_opposite en pacifista"
+      }
+    },
+    "pacifista_fanatica": {
+      "clave": "ethic_fanatic_pacifist",
+      "coste": 2,
+      "categoria": "mil",
+      "opuesta": "militarista",
+      "fuente": {
+        "archivo": "common/ethics/00_ethics.txt",
+        "regla": "ethic_fanatic_pacifist: cost, category=mil, category_opposite en pacifista"
+      }
+    },
+    "espiritualista": {
+      "clave": "ethic_spiritualist",
+      "coste": 1,
+      "categoria": "spi",
+      "opuesta": "materialista",
+      "fuente": {
+        "archivo": "common/ethics/00_ethics.txt",
+        "regla": "ethic_spiritualist: cost, category=spi, category_opposite en materialista"
+      }
+    },
+    "espiritualista_fanatica": {
+      "clave": "ethic_fanatic_spiritualist",
+      "coste": 2,
+      "categoria": "spi",
+      "opuesta": "materialista",
+      "fuente": {
+        "archivo": "common/ethics/00_ethics.txt",
+        "regla": "ethic_fanatic_spiritualist: cost, category=spi, category_opposite en materialista"
+      }
+    },
+    "materialista": {
+      "clave": "ethic_materialist",
+      "coste": 1,
+      "categoria": "spi",
+      "opuesta": "espiritualista",
+      "fuente": {
+        "archivo": "common/ethics/00_ethics.txt",
+        "regla": "ethic_materialist: cost, category=spi, category_opposite en materialista"
+      }
+    },
+    "materialista_fanatica": {
+      "clave": "ethic_fanatic_materialist",
+      "coste": 2,
+      "categoria": "spi",
+      "opuesta": "espiritualista",
+      "fuente": {
+        "archivo": "common/ethics/00_ethics.txt",
+        "regla": "ethic_fanatic_materialist: cost, category=spi, category_opposite en materialista"
+      }
+    }
+  },
+  "autoridades": {
+    "democratica": {
+      "clave": "auth_democratic",
+      "gobierno": "gov_representative_democracy",
+      "prohibe_eticas": [
+        "autoritaria",
+        "autoritaria_fanatica"
+      ],
+      "fuente": {
+        "archivo": "common/governments/authorities/00_authorities.txt",
+        "regla": "auth_democratic.possible.ethics: excluye gestalt y las éticas indicadas; los orígenes legendarios excluidos no se ofrecen"
+      }
+    },
+    "oligarquica": {
+      "clave": "auth_oligarchic",
+      "gobierno": "gov_plutocratic_oligarchy",
+      "prohibe_eticas": [
+        "igualitaria_fanatica",
+        "autoritaria_fanatica"
+      ],
+      "fuente": {
+        "archivo": "common/governments/authorities/00_authorities.txt",
+        "regla": "auth_oligarchic.possible.ethics: excluye gestalt y las éticas indicadas; los orígenes legendarios excluidos no se ofrecen"
+      }
+    },
+    "dictatorial": {
+      "clave": "auth_dictatorial",
+      "gobierno": "gov_constitutional_dictatorship",
+      "prohibe_eticas": [
+        "igualitaria",
+        "igualitaria_fanatica"
+      ],
+      "fuente": {
+        "archivo": "common/governments/authorities/00_authorities.txt",
+        "regla": "auth_dictatorial.possible.ethics: excluye gestalt y las éticas indicadas; los orígenes legendarios excluidos no se ofrecen"
+      }
+    },
+    "imperial": {
+      "clave": "auth_imperial",
+      "gobierno": "gov_despotic_empire",
+      "prohibe_eticas": [
+        "igualitaria",
+        "igualitaria_fanatica"
+      ],
+      "fuente": {
+        "archivo": "common/governments/authorities/00_authorities.txt",
+        "regla": "auth_imperial.possible.ethics: excluye gestalt y las éticas indicadas; los orígenes legendarios excluidos no se ofrecen"
+      }
+    }
+  },
+  "civicos": {
+    "meritocracia": {
+      "clave": "civic_meritocracy",
+      "autoridades": [
+        "democratica",
+        "oligarquica"
+      ],
+      "fuente": {
+        "archivo": "common/governments/civics/00_civics.txt",
+        "regla": "civic_meritocracy: potential no gestalt/no corporativa (garantizado por listas); possible.authority: democrática u oligárquica. Sin DLC. Requisitos no seleccionables quedan satisfechos por listas cerradas y origin_default."
+      }
+    },
+    "servicio_ciudadano": {
+      "clave": "civic_citizen_service",
+      "autoridades": [
+        "democratica",
+        "oligarquica"
+      ],
+      "requiere_alguna_etica": [
+        "militarista",
+        "militarista_fanatica"
+      ],
+      "prohibe_eticas": [
+        "xenofila_fanatica"
+      ],
+      "excluye_claves": [
+        "civic_reanimated_armies",
+        "civic_tankbound"
+      ],
+      "fuente": {
+        "archivo": "common/governments/civics/00_civics.txt",
+        "regla": "civic_citizen_service: potential no gestalt/no corporativa (garantizado por listas); possible.ethics militarista y no fanática xenófila; autoridad democrática/oligárquica; NOR reanimated_armies/tankbound. Sin DLC. Requisitos no seleccionables quedan satisfechos por listas cerradas y origin_default."
+      }
+    },
+    "tecnocracia": {
+      "clave": "civic_technocracy",
+      "requiere_alguna_etica": [
+        "materialista",
+        "materialista_fanatica"
+      ],
+      "excluye_claves": [
+        "civic_shared_burden"
+      ],
+      "fuente": {
+        "archivo": "common/governments/civics/00_civics.txt",
+        "regla": "civic_technocracy: potential no gestalt/no corporativa (garantizado por listas); possible.ethics materialista; NOT shared_burden. Sin DLC. Requisitos no seleccionables quedan satisfechos por listas cerradas y origin_default."
+      }
+    },
+    "estado_policial": {
+      "clave": "civic_police_state",
+      "prohibe_eticas": [
+        "igualitaria_fanatica"
+      ],
+      "excluye_claves": [
+        "civic_civil_education"
+      ],
+      "fuente": {
+        "archivo": "common/governments/civics/00_civics.txt",
+        "regla": "civic_police_state: potential no gestalt/no corporativa (garantizado por listas); possible.ethics no fanática igualitaria; NOT civil_education. Sin DLC. Requisitos no seleccionables quedan satisfechos por listas cerradas y origin_default."
+      }
+    },
+    "fundacion_idealista": {
+      "clave": "civic_idealistic_foundation",
+      "requiere_alguna_etica": [
+        "igualitaria",
+        "igualitaria_fanatica"
+      ],
+      "fuente": {
+        "archivo": "common/governments/civics/00_civics.txt",
+        "regla": "civic_idealistic_foundation: potential no gestalt/no corporativa (garantizado por listas); possible.ethics igualitaria. Sin DLC. Requisitos no seleccionables quedan satisfechos por listas cerradas y origin_default."
+      }
+    },
+    "ambientalismo": {
+      "clave": "civic_environmentalist",
+      "excluye_claves": [
+        "civic_dystopian_society",
+        "civic_relentless_industrialists",
+        "civic_corporate_relentless_industrialists"
+      ],
+      "fuente": {
+        "archivo": "common/governments/civics/00_civics.txt",
+        "regla": "civic_environmentalist: potential no gestalt/no corporativa (garantizado por listas); possible.is_nomadic=no y exclusiones indicadas. Sin DLC. Requisitos no seleccionables quedan satisfechos por listas cerradas y origin_default."
+      }
+    },
+    "cultura_guerrera": {
+      "clave": "civic_warrior_culture",
+      "requiere_alguna_etica": [
+        "militarista",
+        "militarista_fanatica"
+      ],
+      "excluye_claves": [
+        "civic_dystopian_society",
+        "civic_pleasure_seekers"
+      ],
+      "fuente": {
+        "archivo": "common/governments/civics/00_civics.txt",
+        "regla": "civic_warrior_culture: potential no gestalt/no corporativa (garantizado por listas); possible.ethics militarista; NOR dystopian_society/pleasure_seekers. Sin DLC. Requisitos no seleccionables quedan satisfechos por listas cerradas y origin_default."
+      }
+    },
+    "gremios_mineros": {
+      "clave": "civic_mining_guilds",
+      "excluye_claves": [
+        "civic_tankbound"
+      ],
+      "fuente": {
+        "archivo": "common/governments/civics/00_civics.txt",
+        "regla": "civic_mining_guilds: potential no gestalt/no corporativa (garantizado por listas); possible.is_nomadic=no; NOT tankbound. Sin DLC. Requisitos no seleccionables quedan satisfechos por listas cerradas y origin_default."
+      }
+    },
+    "burocracia_eficiente": {
+      "clave": "civic_efficient_bureaucracy",
+      "fuente": {
+        "archivo": "common/governments/civics/00_civics.txt",
+        "regla": "civic_efficient_bureaucracy: potential no gestalt/no corporativa (garantizado por listas); sin possible adicional. Sin DLC. Requisitos no seleccionables quedan satisfechos por listas cerradas y origin_default."
+      }
+    },
+    "arquitectura_funcional": {
+      "clave": "civic_functional_architecture",
+      "fuente": {
+        "archivo": "common/governments/civics/00_civics.txt",
+        "regla": "civic_functional_architecture: potential no gestalt/no corporativa (garantizado por listas); sin possible adicional. Sin DLC. Requisitos no seleccionables quedan satisfechos por listas cerradas y origin_default."
+      }
+    }
+  },
+  "clases": {
+    "mamifero": {
+      "clave": "MAM",
+      "retrato": "mam5",
+      "cultura": "mammalian_01",
+      "fuente": {
+        "archivo": "common/species_classes/01_base_species_classes.txt",
+        "regla": "MAM: BIOLOGICAL, trait_organic, graphical_culture; no autoridad máquina (fuera de lista)"
+      },
+      "fuente_retrato": {
+        "archivo": "common/portrait_sets/00_portrait_sets.txt",
+        "regla": "mam5 en portraits sin DLC de species_class=MAM"
+      }
+    },
+    "reptil": {
+      "clave": "REP",
+      "retrato": "rep2",
+      "cultura": "reptilian_01",
+      "fuente": {
+        "archivo": "common/species_classes/01_base_species_classes.txt",
+        "regla": "REP: BIOLOGICAL, trait_organic, graphical_culture; no autoridad máquina (fuera de lista)"
+      },
+      "fuente_retrato": {
+        "archivo": "common/portrait_sets/00_portrait_sets.txt",
+        "regla": "rep2 en portraits sin DLC de species_class=REP"
+      }
+    },
+    "aviar": {
+      "clave": "AVI",
+      "retrato": "avi1",
+      "cultura": "avian_01",
+      "fuente": {
+        "archivo": "common/species_classes/01_base_species_classes.txt",
+        "regla": "AVI: BIOLOGICAL, trait_organic, graphical_culture; no autoridad máquina (fuera de lista)"
+      },
+      "fuente_retrato": {
+        "archivo": "common/portrait_sets/00_portrait_sets.txt",
+        "regla": "avi1 en portraits sin DLC de species_class=AVI"
+      }
+    },
+    "artropodo": {
+      "clave": "ART",
+      "retrato": "art14",
+      "cultura": "arthropoid_01",
+      "fuente": {
+        "archivo": "common/species_classes/01_base_species_classes.txt",
+        "regla": "ART: BIOLOGICAL, trait_organic, graphical_culture; no autoridad máquina (fuera de lista)"
+      },
+      "fuente_retrato": {
+        "archivo": "common/portrait_sets/00_portrait_sets.txt",
+        "regla": "art14 en portraits sin DLC de species_class=ART"
+      }
+    },
+    "molusco": {
+      "clave": "MOL",
+      "retrato": "mol3",
+      "cultura": "molluscoid_01",
+      "fuente": {
+        "archivo": "common/species_classes/01_base_species_classes.txt",
+        "regla": "MOL: BIOLOGICAL, trait_organic, graphical_culture; no autoridad máquina (fuera de lista)"
+      },
+      "fuente_retrato": {
+        "archivo": "common/portrait_sets/00_portrait_sets.txt",
+        "regla": "mol3 en portraits sin DLC de species_class=MOL"
+      }
+    },
+    "hongo": {
+      "clave": "FUN",
+      "retrato": "fun2",
+      "cultura": "fungoid_01",
+      "fuente": {
+        "archivo": "common/species_classes/01_base_species_classes.txt",
+        "regla": "FUN: BIOLOGICAL, trait_organic, graphical_culture; no autoridad máquina (fuera de lista)"
+      },
+      "fuente_retrato": {
+        "archivo": "common/portrait_sets/00_portrait_sets.txt",
+        "regla": "fun2 en portraits sin DLC de species_class=FUN"
+      }
+    }
+  },
+  "rasgos": {
+    "talentosos": {
+      "clave": "trait_talented",
+      "coste": 1,
+      "excluye_claves": [
+        "trait_nerve_stapled",
+        "trait_syncretic_proles"
+      ],
+      "fuente": {
+        "archivo": "common/traits/04_species_traits.txt",
+        "regla": "trait_talented: cost=1, category=normal, allowed_archetypes incluye BIOLOGICAL, opposites; sin DLC ni origen especial. Todas las exclusiones están fuera de la lista de dos positivos."
+      }
+    },
+    "aprendices_rapidos": {
+      "clave": "trait_quick_learners",
+      "coste": 1,
+      "excluye_claves": [
+        "trait_slow_learners",
+        "trait_syncretic_proles"
+      ],
+      "fuente": {
+        "archivo": "common/traits/04_species_traits.txt",
+        "regla": "trait_quick_learners: cost=1, category=normal, allowed_archetypes incluye BIOLOGICAL, opposites; sin DLC ni origen especial. Todas las exclusiones están fuera de la lista de dos positivos."
+      }
+    },
+    "tradicionales": {
+      "clave": "trait_traditional",
+      "coste": 1,
+      "excluye_claves": [
+        "trait_quarrelsome"
+      ],
+      "fuente": {
+        "archivo": "common/traits/04_species_traits.txt",
+        "regla": "trait_traditional: cost=1, category=normal, allowed_archetypes incluye BIOLOGICAL, opposites; sin DLC ni origen especial. Todas las exclusiones están fuera de la lista de dos positivos."
+      }
+    },
+    "nomadas": {
+      "clave": "trait_nomadic",
+      "coste": 1,
+      "excluye_claves": [
+        "trait_sedentary",
+        "trait_rooted",
+        "trait_wilderness"
+      ],
+      "fuente": {
+        "archivo": "common/traits/04_species_traits.txt",
+        "regla": "trait_nomadic: cost=1, category=normal, allowed_archetypes incluye BIOLOGICAL, opposites; sin DLC ni origen especial. Todas las exclusiones están fuera de la lista de dos positivos."
+      }
+    },
+    "comunales": {
+      "clave": "trait_communal",
+      "coste": 1,
+      "excluye_claves": [
+        "trait_solitary",
+        "trait_shelled",
+        "trait_spatial_mastery"
+      ],
+      "fuente": {
+        "archivo": "common/traits/04_species_traits.txt",
+        "regla": "trait_communal: cost=1, category=normal, allowed_archetypes incluye BIOLOGICAL, opposites; sin DLC ni origen especial. Todas las exclusiones están fuera de la lista de dos positivos."
+      }
+    },
+    "longevos": {
+      "clave": "trait_enduring",
+      "coste": 1,
+      "excluye_claves": [
+        "trait_venerable",
+        "trait_fleeting",
+        "trait_fleeting_lithoid",
+        "trait_syncretic_proles"
+      ],
+      "fuente": {
+        "archivo": "common/traits/04_species_traits.txt",
+        "regla": "trait_enduring: cost=1, category=normal, allowed_archetypes incluye BIOLOGICAL, opposites; sin DLC ni origen especial. Todas las exclusiones están fuera de la lista de dos positivos."
+      }
+    },
+    "resilientes": {
+      "clave": "trait_resilient",
+      "coste": 1,
+      "excluye_claves": [
+        "trait_pc_ark_preference"
+      ],
+      "fuente": {
+        "archivo": "common/traits/04_species_traits.txt",
+        "regla": "trait_resilient: cost=1, category=normal, allowed_archetypes incluye BIOLOGICAL, opposites; sin DLC ni origen especial. Todas las exclusiones están fuera de la lista de dos positivos."
+      }
+    },
+    "fuertes": {
+      "clave": "trait_strong",
+      "coste": 1,
+      "excluye_claves": [
+        "trait_weak",
+        "trait_very_strong",
+        "trait_hollow_bones"
+      ],
+      "fuente": {
+        "archivo": "common/traits/04_species_traits.txt",
+        "regla": "trait_strong: cost=1, category=normal, allowed_archetypes incluye BIOLOGICAL, opposites; sin DLC ni origen especial. Todas las exclusiones están fuera de la lista de dos positivos."
+      }
+    }
+  },
+  "fijos": {
+    "origen": "origin_default",
+    "planeta": "pc_continental",
+    "rasgos": [
+      "trait_organic"
+    ],
+    "name_list": "HUMAN1",
+    "room": "personality_federation_builders_room",
+    "fuentes": [
+      {
+        "archivo": "prescripted_countries/00_top_countries.txt",
+        "regla": "estructura, HUMAN1, room, spawn_enabled=always, planet_class, autoridad, gobierno, especies, cultura gráfica"
+      },
+      {
+        "archivo": "common/governments/civics/00_origins.txt",
+        "regla": "origin_default"
+      },
+      {
+        "archivo": "common/traits/02_species_traits_basic_characteristics.txt",
+        "regla": "trait_organic cost=0; clases BIOLOGICAL la incorporan obligatoriamente"
+      },
+      {
+        "archivo": "common/traits/01_species_traits_habitability.txt",
+        "regla": "trait_pc_continental_preference NO se escribe: el juego la deriva de planet_class y rechaza el rasgo especial al inicio (probado en vivo 23-11-2026)"
+      },
+      {
+        "archivo": "common/governments/01_authority_governments.txt",
+        "regla": "posibles de los cuatro gobiernos de autoridad: democrática, oligárquica, dictatorial e imperial; gobiernos base compatibles, el juego puede recalcular el nombre según ética/cívicos"
+      }
+    ]
+  },
+  "omision": {
+    "nombre": "Unión Estelar",
+    "etica": [
+      "materialista_fanatica",
+      "xenofila"
+    ],
+    "autoridad": "oligarquica",
+    "civicos": [
+      "tecnocracia",
+      "meritocracia"
+    ],
+    "especie": {
+      "clase": "mamifero",
+      "rasgos": [
+        "aprendices_rapidos",
+        "tradicionales"
+      ]
+    },
+    "lema": "El conocimiento nos une."
+  }
+}

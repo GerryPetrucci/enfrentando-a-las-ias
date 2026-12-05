@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tarjetas de Stellaris · Los Decretos</title>
+<!-- Tarjetas del video de Stellaris (web/casino/stellaris-tarjetas.js). Las captura herramientas/stellaris-tarjetas.mjs, que tambien sirve datos-tarjetas.json
+     (los datos de una partida, el grafo de la arena y los nombres oficiales del juego). Marca del sitio: sitio.css (Barlow Condensed e Inter locales). -->
+<link rel="stylesheet" href="sitio.css">
+<link rel="stylesheet" href="stellaris-tarjetas.css">
+</head>
+<body class="st-cuerpo-pagina">
+<main id="st" class="st" aria-label="Tarjeta de Stellaris"></main>
+<script type="module">
+  import { htmlDeTarjeta, medidasDeTarjeta, claseDeTarjeta } from './casino/stellaris-tarjetas.js';
+  const q = new URLSearchParams(location.search);
+  try {
+    const m = medidasDeTarjeta(q.get('formato') || '16x9');
+    const id = q.get('tarjeta') || 'portada';
+    const modelo = await (await fetch('datos-tarjetas.json')).json();
+    const raiz = document.getElementById('st');
+    raiz.className = `st st-${m.formato} st-t-${claseDeTarjeta(id)}`;
+    raiz.style.cssText = `--ancho-lienzo:${m.ancho}px;--alto-lienzo:${m.alto}px;--zx:${m.zona.x}px;--zy:${m.zona.y}px;--zw:${m.zona.ancho}px;--zh:${m.zona.alto}px;`;
+    raiz.innerHTML = `<div class="st-fondo"></div><div class="st-zona">${htmlDeTarjeta(modelo, id, m.formato)}</div>`;
+    await document.fonts.ready;
+    await Promise.all([...document.images].map((i) => (i.complete ? null : new Promise((ok) => { i.onload = i.onerror = ok; }))));
+    // Autocomprobacion: cuantos elementos se salen de la zona segura o tienen mas contenido que su caja (texto que desborda). Debe ser 0.
+    // Los hijos de un SVG se miden por el propio SVG (su caja ya se comprueba).
+    // Ademas, todo lo de .st-cuerpo debe quedar DENTRO de .st-cuerpo: si el cuerpo no cabe, se monta sobre el pie aunque siga dentro de la zona (primer ensayo, 27-11-2026).
+    const zona = raiz.querySelector('.st-zona'), z = zona.getBoundingClientRect();
+    const cuerpo = zona.querySelector('.st-cuerpo'), c = cuerpo.getBoundingClientRect();
+    const sale = (r, caja) => r.left < caja.left - 1 || r.right > caja.right + 1 || r.top < caja.top - 1 || r.bottom > caja.bottom + 1;
+    const fuera = [...zona.querySelectorAll('*')].filter((e) => {
+      if (e.closest('svg') && e.tagName.toLowerCase() !== 'svg') return false;
+      const r = e.getBoundingClientRect();
+      // Una caja cuyo contenido es mas alto que ella (p. ej. una cuadricula con flex:1 que invade a su hermana de abajo) tambien cuenta.
+      // Solo en cajas que contienen otras cajas: en una de puro texto con interlineado menor que 1 (titulos) el alto de desplazamiento siempre pasa de su caja.
+      const enLinea = getComputedStyle(e).display === 'inline';
+      const contenedor = e.children.length > 0 && [...e.childNodes].every((n) => n.nodeType !== 3 || !n.textContent.trim());
+      const desborda = !enLinea && (e.scrollWidth > e.clientWidth + 1 || (contenedor && e.clientHeight > 0 && e.scrollHeight > e.clientHeight + 2));
+      return r.width > 0 && (sale(r, z) || (cuerpo.contains(e) && e !== cuerpo && sale(r, c)) || desborda);
+    });
+    fuera.slice(0, 5).forEach((e) => e.setAttribute('data-sale', '1'));
+    const extra = zona.scrollHeight > zona.clientHeight + 1 || cuerpo.scrollHeight > cuerpo.clientHeight + 1 ? 1 : 0;
+    raiz.dataset.fuera = String(fuera.length + extra);
+    raiz.dataset.detalle = fuera.slice(0, 5).map((e) => `${e.tagName.toLowerCase()}.${[...e.classList].join('.')}`).join(' ') + (extra ? ` contenido-alto(${cuerpo.scrollHeight}>${cuerpo.clientHeight})` : '');
+    raiz.dataset.lista = '1'; // la herramienta y las pruebas esperan esta marca
+  } catch (err) {
+    document.body.textContent = `No se pudo dibujar: ${err.message}`;
+    document.body.dataset.error = '1';
+  }
+</script>
+</body>
+</html>

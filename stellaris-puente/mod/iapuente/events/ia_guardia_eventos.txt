@@ -1,0 +1,123 @@
+namespace = ia_guardia
+
+# «Nada ajeno» (decisión del usuario, 24-11-2026): en la arena solo existen los tres asientos.
+# Efectos y triggers de docs-juego: every_situation, is_situation_type, destroy_situation, destroy_country, set_owner,
+# is_same_species, is_at_war_with, every_owned_planet, has_global_flag.
+# Probado en vivo 24-11: NO disolver en on_country_created (el país aún no tiene planetas; si luego recibe uno, el
+# planeta se pierde y un asiento puede morir). Siempre devolver los planetas ANTES de destroy_country.
+
+# 1) Prevención mensual: se terminan las revueltas en curso de los tres asientos antes de que creen rebeldes.
+#    Tipos de common/situations: situation_planetary_revolt, situation_ideological_revolt, situation_machine_uprising.
+event = {
+ id = ia_guardia.3
+ hide_window = yes
+ is_triggered_only = yes
+ trigger = { has_global_flag = ia_arena_lista }
+ immediate = {
+  every_playable_country = {
+   limit = { OR = { has_country_flag = ia_asiento_1 has_country_flag = ia_asiento_2 has_country_flag = ia_asiento_3 } }
+   # Probado en vivo 24-11: destroy_situation se aplica en el tick siguiente; [Owner.x] no se resuelve dentro de la situación.
+   if = {
+    limit = { any_situation = { OR = { is_situation_type = situation_planetary_revolt is_situation_type = situation_ideological_revolt is_situation_type = situation_machine_uprising } } }
+    log = "IA_GUARDIA accion=revuelta_cortada asiento=[This.ia_asiento] fecha=[GetDate]"
+   }
+   every_situation = {
+    limit = { OR = { is_situation_type = situation_planetary_revolt is_situation_type = situation_ideological_revolt is_situation_type = situation_machine_uprising } }
+    destroy_situation = this
+   }
+   # Sin vasallajes (decisión del usuario, 27-11-2026: ningún asiento puede ganar o perder por quedar sometido a otro: la
+   # subyugación no depende de las decisiones de los modelos). Respaldo de la regla can_subjugate_empires: si un asiento llega a ser
+   # súbdito, se libera con la misma forma que usa el juego (first_contact_dlc_effects.txt, release_subject).
+   if = {
+    limit = { is_subject = yes }
+    log = "IA_GUARDIA accion=vasallaje_deshecho asiento=[This.ia_asiento] fecha=[GetDate]"
+    set_subject_of = { who = none }
+   }
+   # Sin federaciones (decisión del usuario, 27-11-2026: la federación entra en la puntuación y la IA del juego puede formarla por
+   # su cuenta; no depende de las decisiones de los modelos). El juego no trae regla para apagarlas: el guardián saca al asiento de
+   # cualquier federación (remove_from_federation y has_federation, de docs-juego).
+   if = {
+    limit = { has_federation = yes }
+    log = "IA_GUARDIA accion=federacion_deshecha asiento=[This.ia_asiento] fecha=[GetDate]"
+    remove_from_federation = yes
+   }
+  }
+ }
+}
+
+# 2) Respaldo (mensual y cuando los rebeldes ya tomaron una colonia): todo país default o rebel que no sea asiento
+#    devuelve sus planetas al asiento de su misma especie (o, si no hay, al asiento con el que está en guerra) y se disuelve.
+event = {
+ id = ia_guardia.2
+ hide_window = yes
+ is_triggered_only = yes
+ trigger = { has_global_flag = ia_arena_lista }
+ immediate = {
+  every_country = {
+   limit = { OR = { is_country_type = default is_country_type = rebel } NOT = { OR = { has_country_flag = ia_asiento_1 has_country_flag = ia_asiento_2 has_country_flag = ia_asiento_3 } } }
+   save_event_target_as = ia_ajeno
+   clear_global_event_target = ia_receptor
+   every_playable_country = {
+    limit = { OR = { has_country_flag = ia_asiento_1 has_country_flag = ia_asiento_2 has_country_flag = ia_asiento_3 } is_same_species = event_target:ia_ajeno }
+    save_global_event_target_as = ia_receptor
+   }
+   if = {
+    limit = { NOT = { exists = event_target:ia_receptor } }
+    every_playable_country = {
+     limit = { OR = { has_country_flag = ia_asiento_1 has_country_flag = ia_asiento_2 has_country_flag = ia_asiento_3 } is_at_war_with = event_target:ia_ajeno }
+     save_global_event_target_as = ia_receptor
+    }
+   }
+   if = {
+    limit = { exists = event_target:ia_receptor }
+    log = "IA_GUARDIA accion=ajeno_disuelto pais=[This.GetName] receptor=[event_target:ia_receptor.ia_asiento] fecha=[GetDate]"
+    every_owned_planet = { set_owner = event_target:ia_receptor }
+   }
+   else = {
+    log = "IA_GUARDIA accion=ajeno_disuelto_sin_receptor pais=[This.GetName] fecha=[GetDate]"
+   }
+   clear_global_event_target = ia_receptor
+   destroy_country = yes
+  }
+ }
+}
+
+# Pausa automática de ventana: DESCARTADA (probado en vivo 24-11). En modo observador, observer_event no muestra
+# ventana ni pausa («Firing country event … in the wrong scope»); la captura de ventana la hace el orquestador.
+
+# 3) Al instante (28-11-2026): el guardián mensual dejaba un asiento sometido hasta un mes (en la partida del 28-11 la IA hizo súbdito
+#    al asiento 2 cinco veces entre 2219 y 2221: la regla can_subjugate_empires no impide el vasallaje por otras guerras, p. ej. tributo).
+#    on_becoming_subject (This = súbdito) y on_join_federation (This = líder, From = miembro nuevo), de common/on_actions/00_on_actions.txt.
+event = {
+ id = ia_guardia.4
+ hide_window = yes
+ is_triggered_only = yes
+ trigger = { has_global_flag = ia_arena_lista }
+ immediate = {
+  if = {
+   limit = { OR = { has_country_flag = ia_asiento_1 has_country_flag = ia_asiento_2 has_country_flag = ia_asiento_3 } is_subject = yes }
+   log = "IA_GUARDIA accion=vasallaje_deshecho_al_instante asiento=[This.ia_asiento] fecha=[GetDate]"
+   set_subject_of = { who = none }
+  }
+ }
+}
+event = {
+ id = ia_guardia.5
+ hide_window = yes
+ is_triggered_only = yes
+ trigger = { has_global_flag = ia_arena_lista }
+ immediate = {
+  if = {
+   limit = { OR = { has_country_flag = ia_asiento_1 has_country_flag = ia_asiento_2 has_country_flag = ia_asiento_3 } has_federation = yes }
+   log = "IA_GUARDIA accion=federacion_deshecha_al_instante asiento=[This.ia_asiento] fecha=[GetDate]"
+   remove_from_federation = yes
+  }
+  from = {
+   if = {
+    limit = { OR = { has_country_flag = ia_asiento_1 has_country_flag = ia_asiento_2 has_country_flag = ia_asiento_3 } has_federation = yes }
+    log = "IA_GUARDIA accion=federacion_deshecha_al_instante asiento=[This.ia_asiento] fecha=[GetDate]"
+    remove_from_federation = yes
+   }
+  }
+ }
+}

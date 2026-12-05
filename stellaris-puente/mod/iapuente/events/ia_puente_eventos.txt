@@ -1,0 +1,81 @@
+namespace = ia_puente
+
+# Normalización de recursos al empezar (principio del usuario, 27-11-2026: ningún imperio debe ganar o perder por algo azaroso
+# ajeno a las decisiones de los modelos). Los depósitos de los planetas continentales los sortea el juego y salían distintos entre
+# sectores (medido con auditar-recursos.mjs en dos partidas: la capital del asiento 2 traía otros depósitos y bloqueadores que las de
+# los asientos 1 y 3, y los neutrales variaban ±9 % por sector). Aquí TODAS las capitales y TODOS los continentales neutrales quedan
+# con el mismo conjunto, el de una capital sin bloqueadores. Efectos de docs-juego: every_galaxy_planet, clear_deposits, add_deposit.
+event = {
+ id = ia_puente.3
+ hide_window = yes
+ is_triggered_only = yes
+ immediate = {
+  every_galaxy_planet = {
+   limit = { is_planet_class = pc_continental }
+   clear_deposits = yes
+   add_deposit = d_hot_springs
+   add_deposit = d_rushing_waterfalls
+   add_deposit = d_tempestous_mountain
+   add_deposit = d_veiny_cliffs
+   add_deposit = d_prosperous_mesa
+   add_deposit = d_rich_mountain
+   add_deposit = d_rugged_woods
+   add_deposit = d_rugged_woods
+   add_deposit = d_fertile_lands
+   add_deposit = d_black_soil
+  }
+  log = "IA_RECURSOS_NORMALIZADOS fecha=[GetDate]"
+ }
+}
+
+# Asiento fijo por sistema natal; la iteración solo completa huecos, con registro.
+# capital_scope y solar_system: ámbitos usados por los scripts base del juego.
+event = {
+ id = ia_puente.2
+ hide_window = yes
+ is_triggered_only = yes
+ immediate = {
+  clear_global_event_target = ia_s1
+  clear_global_event_target = ia_s2
+  clear_global_event_target = ia_s3
+  every_playable_country = {
+   limit = { is_country_type = default }
+   remove_country_flag = ia_asiento_1
+   remove_country_flag = ia_asiento_2
+   remove_country_flag = ia_asiento_3
+   set_variable = { which = ia_asiento value = 0 }
+   if = { limit = { capital_scope = { solar_system = { has_star_flag = ia_casa_1 } } } set_variable = { which = ia_asiento value = 1 } set_country_flag = ia_asiento_1 save_global_event_target_as = ia_s1 log = "IA_ASIENTO_ORIGEN n=1 origen=casa" }
+   if = { limit = { capital_scope = { solar_system = { has_star_flag = ia_casa_2 } } } set_variable = { which = ia_asiento value = 2 } set_country_flag = ia_asiento_2 save_global_event_target_as = ia_s2 log = "IA_ASIENTO_ORIGEN n=2 origen=casa" }
+   if = { limit = { capital_scope = { solar_system = { has_star_flag = ia_casa_3 } } } set_variable = { which = ia_asiento value = 3 } set_country_flag = ia_asiento_3 save_global_event_target_as = ia_s3 log = "IA_ASIENTO_ORIGEN n=3 origen=casa" }
+  }
+  every_playable_country = {
+   limit = { is_country_type = default check_variable = { which = ia_asiento value = 0 } }
+   if = { limit = { NOT = { exists = event_target:ia_s1 } } set_variable = { which = ia_asiento value = 1 } set_country_flag = ia_asiento_1 save_global_event_target_as = ia_s1 log = "IA_ASIENTO_RESPALDO n=1 motivo=sin_casa" }
+   else_if = { limit = { NOT = { exists = event_target:ia_s2 } } set_variable = { which = ia_asiento value = 2 } set_country_flag = ia_asiento_2 save_global_event_target_as = ia_s2 log = "IA_ASIENTO_RESPALDO n=2 motivo=sin_casa" }
+   else_if = { limit = { NOT = { exists = event_target:ia_s3 } } set_variable = { which = ia_asiento value = 3 } set_country_flag = ia_asiento_3 save_global_event_target_as = ia_s3 log = "IA_ASIENTO_RESPALDO n=3 motivo=sin_casa" }
+   else = { log = "IA_ASIENTO_RESPALDO_ERROR motivo=mas_de_tres" }
+  }
+  every_playable_country = {
+   limit = { is_country_type = default }
+   log = "IA_ASIENTO n=[This.ia_asiento] pais=[This.GetName]"
+  }
+  clear_global_event_target = ia_s1
+  clear_global_event_target = ia_s2
+  clear_global_event_target = ia_s3
+  # La arena queda lista: desde aquí actúan el guardián «nada ajeno» y la pausa de ventana.
+  set_global_flag = ia_arena_lista
+  fire_on_action = { on_action = ia_puente_volcar }
+ }
+}
+
+# Mismo texto que EFECTO_VOLCADO; solo efectos y triggers de docs-juego.
+# Las máscaras internas 0-7 se traducen a listas de asientos 1-3 o guion.
+# No usar scripted_effect: rompe las interpolaciones This.
+event = {
+ id = ia_puente.1
+ hide_window = yes
+ is_triggered_only = yes
+ immediate = {
+  every_playable_country = { limit = { is_country_type = default OR = { has_country_flag = ia_asiento_1 has_country_flag = ia_asiento_2 has_country_flag = ia_asiento_3 } } change_variable = { which = ia_volcado_n value = 1 } } random_playable_country = { limit = { is_country_type = default OR = { has_country_flag = ia_asiento_1 has_country_flag = ia_asiento_2 has_country_flag = ia_asiento_3 } } log = "IA_VOLCADO_INICIO fecha=[GetDate] n=[This.ia_volcado_n]" } clear_global_event_target = ia_s1 clear_global_event_target = ia_s2 clear_global_event_target = ia_s3 every_playable_country = { limit = { is_country_type = default } if = { limit = { has_country_flag = ia_asiento_1 } save_global_event_target_as = ia_s1 } if = { limit = { has_country_flag = ia_asiento_2 } save_global_event_target_as = ia_s2 } if = { limit = { has_country_flag = ia_asiento_3 } save_global_event_target_as = ia_s3 } } every_playable_country = { limit = { is_country_type = default OR = { has_country_flag = ia_asiento_1 has_country_flag = ia_asiento_2 has_country_flag = ia_asiento_3 } } export_trigger_value_to_variable = { trigger = num_owned_planets variable = ia_planetas } export_trigger_value_to_variable = { trigger = empire_size variable = ia_tamano } export_trigger_value_to_variable = { trigger = used_naval_capacity_integer variable = ia_naval } export_resource_stockpile_to_variable = { resource = energy variable = ia_energia } export_resource_stockpile_to_variable = { resource = minerals variable = ia_minerales } export_resource_stockpile_to_variable = { resource = alloys variable = ia_aleaciones } export_resource_income_to_variable = { resource = energy variable = ia_energia_mes } set_variable = { which = ia_guerra value = 0 } if = { limit = { exists = event_target:ia_s1 is_at_war_with = event_target:ia_s1 } change_variable = { which = ia_guerra value = 1 } } if = { limit = { exists = event_target:ia_s2 is_at_war_with = event_target:ia_s2 } change_variable = { which = ia_guerra value = 2 } } if = { limit = { exists = event_target:ia_s3 is_at_war_with = event_target:ia_s3 } change_variable = { which = ia_guerra value = 4 } } set_variable = { which = ia_tregua value = 0 } if = { limit = { exists = event_target:ia_s1 has_truce = event_target:ia_s1 } change_variable = { which = ia_tregua value = 1 } } if = { limit = { exists = event_target:ia_s2 has_truce = event_target:ia_s2 } change_variable = { which = ia_tregua value = 2 } } if = { limit = { exists = event_target:ia_s3 has_truce = event_target:ia_s3 } change_variable = { which = ia_tregua value = 4 } } log = "IA_ESTADO asiento=[This.ia_asiento] planetas=[This.ia_planetas] tamano=[This.ia_tamano] naval=[This.ia_naval] energia=[This.ia_energia] minerales=[This.ia_minerales] aleaciones=[This.ia_aleaciones] energia_mes=[This.ia_energia_mes] guerra=m[This.ia_guerra] tregua=m[This.ia_tregua] n=[This.ia_volcado_n]" } clear_global_event_target = ia_s1 clear_global_event_target = ia_s2 clear_global_event_target = ia_s3 random_playable_country = { limit = { is_country_type = default OR = { has_country_flag = ia_asiento_1 has_country_flag = ia_asiento_2 has_country_flag = ia_asiento_3 } } log = "IA_VOLCADO_FIN n=[This.ia_volcado_n]" } every_playable_country = { limit = { is_country_type = default NOT = { OR = { has_country_flag = ia_asiento_1 has_country_flag = ia_asiento_2 has_country_flag = ia_asiento_3 } } } log = "IA_EXTRA pais=[This.GetName]" }
+ }
+}

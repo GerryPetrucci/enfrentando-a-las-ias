@@ -26,28 +26,34 @@ const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 const COMO_ROOT = typeof process.getuid === 'function' && process.getuid() === 0; // como root Chrome se niega a abrir sin --no-sandbox
 
 // Un servidor de archivos de web/ en un puerto libre, solo para esta captura (los modulos de la pagina no cargan desde file://). Solo sirve lo que esta dentro de web/.
-export function servirWeb(carpeta = resolve(RAIZ, 'web')) {
+// `rutas` (opcional) agrega direcciones propias de la captura: { '/datos.json': { tipo: 'application/json', contenido: Buffer | texto } } (las usa herramientas/worldbox-tarjetas.mjs).
+// `puerto` (opcional, 0 = uno libre): un puerto fijo para quien abre la pagina a mano (herramientas/showdown-ver.mjs).
+export function servirWeb(carpeta = resolve(RAIZ, 'web'), rutas = {}, puerto = 0) {
   const base = resolve(carpeta) + sep;
   const servidor = createServer(async (peticion, respuesta) => {
     try {
+      const propia = rutas[new URL(peticion.url, 'http://local').pathname];
+      if (propia) { respuesta.writeHead(200, { 'Content-Type': propia.tipo }).end(propia.contenido); return; }
       const ruta = resolve(carpeta, `.${decodeURIComponent(new URL(peticion.url, 'http://local').pathname)}`);
       if (!ruta.startsWith(base)) { respuesta.writeHead(403).end(); return; }
       const contenido = await readFile(ruta); // primero se lee: si el archivo no existe (el navegador pide favicon.ico) se responde 404 una sola vez
       respuesta.writeHead(200, { 'Content-Type': TIPOS[extname(ruta)] ?? 'application/octet-stream' }).end(contenido);
     } catch { if (!respuesta.headersSent) respuesta.writeHead(404).end(); }
   });
-  return new Promise((ok, no) => servidor.once('error', no).listen(0, '127.0.0.1', () => ok({ puerto: servidor.address().port, cerrar: () => new Promise((fin) => servidor.close(fin)) })));
+  return new Promise((ok, no) => servidor.once('error', no).listen(puerto, '127.0.0.1', () => ok({ puerto: servidor.address().port, cerrar: () => new Promise((fin) => servidor.close(fin)) })));
 }
 
 // El navegador se lanza ASINCRONO: el servidor de arriba vive en este mismo proceso, y un spawnSync lo congelaria mientras el navegador le pide la pagina (se quedarian esperandose).
-function ejecutar(programa, argumentos, limiteMs = 120000) {
+// `salida`: con true, tambien devuelve lo que el programa escribio en la salida estandar (--dump-dom).
+export function ejecutar(programa, argumentos, limiteMs = 120000, salida = false) {
   return new Promise((ok) => {
-    const p = spawn(programa, argumentos, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
-    let stderr = '';
+    const p = spawn(programa, argumentos, { windowsHide: true, stdio: ['ignore', salida ? 'pipe' : 'ignore', 'pipe'] });
+    let stderr = '', stdout = '';
+    if (salida) p.stdout.on('data', (d) => { stdout += d; });
     p.stderr.on('data', (d) => { stderr = (stderr + d).slice(-2000); });
     const reloj = setTimeout(() => p.kill(), limiteMs);
     p.on('error', (e) => { clearTimeout(reloj); ok({ estado: null, stderr: e.message }); });
-    p.on('close', (estado) => { clearTimeout(reloj); ok({ estado, stderr }); });
+    p.on('close', (estado) => { clearTimeout(reloj); ok({ estado, stderr, stdout }); });
   });
 }
 

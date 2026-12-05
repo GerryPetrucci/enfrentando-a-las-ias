@@ -1,0 +1,116 @@
+namespace = ia_camara
+
+# Director de cámara (24-11-2026). La cámara solo se mueve si el jugador local controla un país: el operador controla el país
+# espectador global_event (`play 3`, ver stellaris-puente/preparar-arena.ps1); move_camera_to se ejecuta en su ámbito, sin
+# consola. Ámbitos de cada on_action: comentarios de common/on_actions/00_on_actions.txt (tabla en privado/revisiones/S3-entrega.md).
+# Esperas en días de juego para que no maree: alta = batalla, guerra, ocupación, conquista (espera 30 días entre altas);
+# baja = colonia o sistema nuevo (solo si no hubo ningún movimiento en 60 días). Cada movimiento deja IA_CAMARA en el registro.
+
+# Batalla espacial: This = dueño de la flota ganadora, From = perdedor, FromFrom = flota 1.
+country_event = {
+ id = ia_camara.1
+ hide_window = yes
+ is_triggered_only = yes
+ trigger = {
+  has_global_flag = ia_arena_lista
+  NOT = { has_global_flag = ia_cam_alta }
+  OR = { this = { OR = { has_country_flag = ia_asiento_1 has_country_flag = ia_asiento_2 has_country_flag = ia_asiento_3 } } from = { OR = { has_country_flag = ia_asiento_1 has_country_flag = ia_asiento_2 has_country_flag = ia_asiento_3 } } }
+ }
+ immediate = {
+  FromFrom = { solar_system = { save_event_target_as = ia_cam_sitio } }
+  every_country = { limit = { is_country_type = global_event } move_camera_to = { target = event_target:ia_cam_sitio } }
+  set_timed_global_flag = { flag = ia_cam_alta days = 30 }
+  set_timed_global_flag = { flag = ia_cam_reciente days = 60 }
+  log = "IA_CAMARA tipo=batalla lugar='[ia_cam_sitio.GetName]' fecha=[GetDate]"
+ }
+}
+
+# Guerra declarada: This = cada participante, From = la guerra. Se mira la capital del defensor.
+country_event = {
+ id = ia_camara.2
+ hide_window = yes
+ is_triggered_only = yes
+ trigger = {
+  has_global_flag = ia_arena_lista
+  NOT = { has_global_flag = ia_cam_alta }
+  this = { OR = { has_country_flag = ia_asiento_1 has_country_flag = ia_asiento_2 has_country_flag = ia_asiento_3 } }
+ }
+ immediate = {
+  From = { defender = { capital_scope = { save_event_target_as = ia_cam_sitio } } }
+  every_country = { limit = { is_country_type = global_event } move_camera_to = { target = event_target:ia_cam_sitio } }
+  set_timed_global_flag = { flag = ia_cam_alta days = 30 }
+  set_timed_global_flag = { flag = ia_cam_reciente days = 60 }
+  log = "IA_CAMARA tipo=guerra lugar='[ia_cam_sitio.GetName]' fecha=[GetDate]"
+ }
+}
+
+# Colonia conquistada: This = colonia, From = nuevo dueño, FromFrom = dueño anterior.
+carrier_event = {
+ id = ia_camara.3
+ hide_window = yes
+ is_triggered_only = yes
+ trigger = {
+  has_global_flag = ia_arena_lista
+  NOT = { has_global_flag = ia_cam_alta }
+  OR = { from = { OR = { has_country_flag = ia_asiento_1 has_country_flag = ia_asiento_2 has_country_flag = ia_asiento_3 } } fromfrom = { OR = { has_country_flag = ia_asiento_1 has_country_flag = ia_asiento_2 has_country_flag = ia_asiento_3 } } }
+ }
+ immediate = {
+  every_country = { limit = { is_country_type = global_event } move_camera_to = { target = root } }
+  set_timed_global_flag = { flag = ia_cam_alta days = 30 }
+  set_timed_global_flag = { flag = ia_cam_reciente days = 60 }
+  log = "IA_CAMARA tipo=conquista lugar='[Root.GetName]' fecha=[GetDate]"
+ }
+}
+
+# Planeta ocupado: This = planeta, From = dueño, FromFrom = ocupante.
+carrier_event = {
+ id = ia_camara.4
+ hide_window = yes
+ is_triggered_only = yes
+ trigger = {
+  has_global_flag = ia_arena_lista
+  NOT = { has_global_flag = ia_cam_alta }
+  OR = { from = { OR = { has_country_flag = ia_asiento_1 has_country_flag = ia_asiento_2 has_country_flag = ia_asiento_3 } } fromfrom = { OR = { has_country_flag = ia_asiento_1 has_country_flag = ia_asiento_2 has_country_flag = ia_asiento_3 } } }
+ }
+ immediate = {
+  every_country = { limit = { is_country_type = global_event } move_camera_to = { target = root } }
+  set_timed_global_flag = { flag = ia_cam_alta days = 30 }
+  set_timed_global_flag = { flag = ia_cam_reciente days = 60 }
+  log = "IA_CAMARA tipo=ocupacion lugar='[Root.GetName]' fecha=[GetDate]"
+ }
+}
+
+# Colonia fundada: This = colonia (dueño mediante owner). Prioridad baja.
+carrier_event = {
+ id = ia_camara.5
+ hide_window = yes
+ is_triggered_only = yes
+ trigger = {
+  has_global_flag = ia_arena_lista
+  NOT = { has_global_flag = ia_cam_reciente }
+  owner = { OR = { has_country_flag = ia_asiento_1 has_country_flag = ia_asiento_2 has_country_flag = ia_asiento_3 } }
+ }
+ immediate = {
+  every_country = { limit = { is_country_type = global_event } move_camera_to = { target = root } }
+  set_timed_global_flag = { flag = ia_cam_reciente days = 60 }
+  log = "IA_CAMARA tipo=colonia lugar='[Root.GetName]' fecha=[GetDate]"
+ }
+}
+
+# Sistema ganado: This = nuevo dueño, From = sistema. Prioridad baja.
+country_event = {
+ id = ia_camara.6
+ hide_window = yes
+ is_triggered_only = yes
+ trigger = {
+  has_global_flag = ia_arena_lista
+  NOT = { has_global_flag = ia_cam_reciente }
+  this = { OR = { has_country_flag = ia_asiento_1 has_country_flag = ia_asiento_2 has_country_flag = ia_asiento_3 } }
+ }
+ immediate = {
+  From = { save_event_target_as = ia_cam_sitio }
+  every_country = { limit = { is_country_type = global_event } move_camera_to = { target = event_target:ia_cam_sitio } }
+  set_timed_global_flag = { flag = ia_cam_reciente days = 60 }
+  log = "IA_CAMARA tipo=sistema lugar='[ia_cam_sitio.GetName]' fecha=[GetDate]"
+ }
+}
