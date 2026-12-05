@@ -75,4 +75,8 @@ test('web/worldbox-vivo.html: muestra el anio, la fase, las elecciones y el subt
   assert.ok(!/@keyframes|animation\s*:|transition\s*:|requestAnimationFrame/.test(html), 'sin animaciones CSS');
   for (const s of ["e.formato === 'era'", 'e.anio', 'e.anio_muro', 'e.etapa', "'elegido'", "'rasgos'", 'e.pensando', "demo') === 'era'", 'f16x9', 'f9x16', '.f9x16 .faccion .elegido']) assert.ok(html.includes(s), s);
   assert.match(html, /name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/);
+  assert.match(html, /\.f16x9 \.marca-v \{ left: 50%;[^}]*translateX\(-50%\)/, 'la marca horizontal queda centrada');
+  assert.match(html, /\.f16x9 \.turno \{ left: 40px;/, 'el año se reserva a la izquierda y no se superpone al panel nativo derecho');
+  assert.match(html, /\.f9x16 \.turno \{ left: 40px;/, 'la reserva izquierda se conserva en vertical');
+  assert.match(html, /\['desarrollo', 'guerra'\]\.includes\(e\.fase_era\)/, 'el borrador no muestra la conversación de una intervención');
 });

@@ -31,15 +31,44 @@ namespace PuenteWorldBox
             ColorAsset ca;
             string clave = hex.ToUpperInvariant();
             if (coloresPropios.TryGetValue(clave, out ca) && AssetManager.kingdom_colors_library.list.Contains(ca)) return ca;
+            // Negro, blanco y algunos colores comunes ya existen. La biblioteca
+            // rechaza una segunda entrada con el mismo color_main y abre la
+            // consola de errores. Se reutilizan durante esta arena y se
+            // restauran al cerrar o reiniciar el escenario.
+            foreach (ColorAsset existente in AssetManager.kingdom_colors_library.list)
+            {
+                if (existente == null || !string.Equals(HexDe(existente.getColorMain32()), clave, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!coloresCompartidosOriginales.ContainsKey(existente))
+                    coloresCompartidosOriginales[existente] = new string[] { existente.color_banner, existente.color_text };
+                string contrasteExistente = ContrasteColor.SimboloPara(clave);
+                existente.color_banner = contrasteExistente; existente.color_text = contrasteExistente; existente.initColor();
+                coloresPropios[clave] = existente;
+                return existente;
+            }
             ca = new ColorAsset();
             ca.id = "era_color_" + clave.Substring(1);
-            ca.color_main = clave; ca.color_main_2 = clave; ca.color_banner = clave; ca.color_text = clave;
+            string contraste = ContrasteColor.SimboloPara(clave);
+            // El territorio y el fondo de la bandera conservan la identidad.
+            // El símbolo y el texto usan un neutro de marca con contraste. En
+            // KingdomBanner.setupBanner el fondo consume getColorMainSecond()
+            // y el emblema getColorBanner() (Assembly-CSharp 0.51.2).
+            ca.color_main = clave; ca.color_main_2 = clave; ca.color_banner = contraste; ca.color_text = contraste;
             ca.initColor(); // sin esto los colores derivados (getColorMain32...) quedan en negro
             AssetManager.kingdom_colors_library.add(ca);
             coloresPropios[clave] = ca;
             return ca;
         }
         private static readonly Dictionary<string, ColorAsset> coloresPropios = new Dictionary<string, ColorAsset>();
+        private static readonly Dictionary<ColorAsset, string[]> coloresCompartidosOriginales = new Dictionary<ColorAsset, string[]>();
+
+        private static void EraRestaurarColoresCompartidos()
+        {
+            foreach (KeyValuePair<ColorAsset, string[]> kv in coloresCompartidosOriginales)
+            {
+                try { kv.Key.color_banner = kv.Value[0]; kv.Key.color_text = kv.Value[1]; kv.Key.initColor(); } catch (Exception) { }
+            }
+            coloresCompartidosOriginales.Clear(); coloresPropios.Clear();
+        }
 
         /// <summary>Aplica color y nombre al reino `k` de la faccion `f`. Devuelve true si cambio algo. `conNombre`: false para los reinos derivados (solo color).</summary>
         private bool EraAplicarPresentacion(Faccion f, Kingdom k, bool conNombre)

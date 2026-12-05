@@ -33,7 +33,7 @@ function Compilar {
     New-Item -ItemType Directory -Force -Path $salida | Out-Null
     $fuentes = @(Get-ChildItem -LiteralPath (Join-Path $raiz 'src') -Filter '*.cs' | ForEach-Object { $_.FullName })
     $fuentes += @(Get-ChildItem -LiteralPath (Join-Path $raiz 'integracion') -Filter '*.cs' -Recurse | ForEach-Object { $_.FullName })
-    $refs = 'mscorlib', 'netstandard', 'System', 'System.Core', 'UnityEngine.CoreModule', 'UnityEngine.SharedInternalsModule', 'Assembly-CSharp' |
+    $refs = 'mscorlib', 'netstandard', 'System', 'System.Core', 'UnityEngine.CoreModule', 'UnityEngine.InputLegacyModule', 'UnityEngine.ImageConversionModule', 'UnityEngine.SharedInternalsModule', 'UnityEngine.UI', 'UnityEngine.UIModule', 'UnityEngine.TextRenderingModule', 'UnityEngine.TextCoreTextEngineModule', 'UnityEngine.TextCoreFontEngineModule', 'Assembly-CSharp' |
         ForEach-Object { "/reference:$(Join-Path $man ($_ + '.dll'))" }
     & $csc /nologo /noconfig /nostdlib+ /target:library /langversion:5 /optimize+ /debug:pdbonly /warn:4 /nowarn:1701 /codepage:65001 "/out:$dll" @refs @fuentes | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "Fallo la compilacion (csc salio con $LASTEXITCODE)." }
@@ -51,6 +51,9 @@ function Cerrar {
 function Instalar {
     if (-not (Test-Path -LiteralPath $dll)) { throw 'Falta compilar.' }
     Copy-Item -LiteralPath $dll -Destination (Join-Path $mods 'PuenteWorldBox.dll') -Force
+    $recursosVista = Join-Path $mods 'PuenteWorldBox-recursos'
+    New-Item -ItemType Directory -Force -Path $recursosVista | Out-Null
+    Get-ChildItem -LiteralPath (Join-Path $raiz 'recursos') -File | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $recursosVista -Force }
     foreach ($viejo in 'PuenteHola.dll') { Remove-Item -LiteralPath (Join-Path $mods $viejo) -ErrorAction SilentlyContinue }
     Write-Host "OK instalado en $mods"
 }

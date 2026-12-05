@@ -56,9 +56,10 @@ namespace PuenteWorldBox
 
         private void EraReiniciarEstado()
         {
+            EraRestaurarColoresCompartidos();
             eraActiva = false; eraCfg = null;
             eventos.Clear(); reinoCiv.Clear(); ciudadCiv.Clear(); culturaCiv.Clear(); reinosVivosVistos.Clear(); guerrasVistas.Clear();
-            rasgosEra.Clear(); eraDepositos.Clear(); eraEdadVista = null; idReino.Clear(); nombreReino.Clear();
+            rasgosEra.Clear(); eraDepositos.Clear(); eraEdadVista = null; idReino.Clear(); nombreReino.Clear(); llanuraEliminadas.Clear();
             mant.Limpiar(); eventosMantenimiento = 0; presAplicados = 0; presReaplicados = 0; presFallos = 0; presError.Clear();
             VigilanciaReiniciar();
         }
@@ -95,10 +96,29 @@ namespace PuenteWorldBox
             if (ahora < eraProximo) return;
             eraProximo = ahora + 0.25f;
             try { EraSeguimiento(); } catch (Exception e) { Medir("ERA_TICK error " + e.GetType().Name + ": " + e.Message); }
-            try { EraUnificar(); } catch (Exception e) { Medir("ERA_UNIFICAR error " + e.GetType().Name + ": " + e.Message); }
-            try { EraVigilar(); } catch (Exception e) { Medir("ERA_VIGILAR error " + e.GetType().Name + ": " + e.Message); }
             try { EraPresentacionMantener(); } catch (Exception e) { Medir("ERA_PRESENTACION error " + e.GetType().Name + ": " + e.Message); }
             try { EraMantener(); } catch (Exception e) { Medir("ERA_MANTENER error " + e.GetType().Name + ": " + e.Message); }
+            try { EraRetirarFauna(); } catch (Exception e) { Medir("ERA_FAUNA error " + e.GetType().Name + ": " + e.Message); }
+            try { EraVigilarFuego(); } catch (Exception e) { Medir("ERA_FUEGO error " + e.GetType().Name + ": " + e.Message); }
+        }
+
+        // Cada 0,5 s reales (a x40 son ~20 s de mundo): nada ajeno (animales silvestres) vive el tiempo suficiente para matar a una civilizacion. Medido el 19-11-2026 en una partida de 90 anos: aparecian
+        // lobos, zorros, mapaches, ratas y hasta esqueletos (y bichos inofensivos) pese a tener apagada la ley de aparicion, y la limpieza del arranque quitaba 0 porque salen justo despues. Cada retirada deja un evento.
+        private float eraFaunaProxima;
+        private void EraRetirarFauna()
+        {
+            if (eraCfg == null || !eraCfg.LimpiarFauna) return;
+            float ahora = Time.unscaledTime;
+            if (ahora < eraFaunaProxima) return;
+            eraFaunaProxima = ahora + 0.5f;
+            Dictionary<string, int> porTipo = new Dictionary<string, int>();
+            int n = EraJuego.RetirarFaunaSilvestre(porTipo);
+            if (n > 0)
+            {
+                List<string> partes = new List<string>();
+                foreach (KeyValuePair<string, int> kv in porTipo) partes.Add(kv.Key + "=" + kv.Value);
+                Evento("fauna_retirada", "cantidad", n, "tipos", string.Join(";", partes.ToArray()));
+            }
         }
 
         private void EraSeguimiento()
@@ -133,7 +153,7 @@ namespace PuenteWorldBox
                 if (vivosAhora.Contains(id)) continue;
                 int civ; reinoCiv.TryGetValue(id, out civ);
                 Evento("reino_eliminado", "reino_id", id, "faccion", civ >= 0 ? facciones[civ].Id : null);
-                if (civ >= 0 && !FaccionVivaPorIds(civ, vivosAhora)) Evento("civilizacion_eliminada", "faccion", facciones[civ].Id);
+                if (civ >= 0 && !FaccionVivaPorIds(civ, vivosAhora)) { Evento("civilizacion_eliminada", "faccion", facciones[civ].Id); LlanuraAnotarEliminada(facciones[civ].Id); }
             }
             reinosVivosVistos.Clear();
             foreach (long id in vivosAhora) reinosVivosVistos.Add(id);
@@ -212,6 +232,8 @@ namespace PuenteWorldBox
 
         private Dictionary<string, object> EraPreparar(EraConfig cfg, IList<string> ids)
         {
+            EraJuego.Horizontal = cfg.Llanura && cfg.Horizontal;   // todo lo demas (era) sigue en vertical
+            if (cfg.Llanura) return LlanuraPreparar(cfg, ids);
             Dictionary<string, object> r = new Dictionary<string, object>();
             List<ItemFlora> flora = EraJuego.InstantaneaFlora();
             int fauna = cfg.LimpiarFauna ? EraJuego.LimpiarFauna() : 0;
@@ -242,8 +264,8 @@ namespace PuenteWorldBox
             Juego.Estabilizar();
             if (cfg.MuroAncho > 0)
             {
-                int n = EraJuego.PonerMuro(cfg.MuroAncho, cfg.MuroTipo);
-                r["muro"] = Json.Objeto("x0", EraJuego.MuroX0, "x1", EraJuego.MuroX1, "ancho", cfg.MuroAncho, "tipo", cfg.MuroTipo, "casillas", n);
+                int n = EraJuego.PonerMuro(cfg.MuroAncho, cfg.MuroTipo, cfg.MuroExperimental);
+                r["muro"] = Json.Objeto("x0", EraJuego.MuroX0, "x1", EraJuego.MuroX1, "ancho", cfg.MuroAncho, "tipo", cfg.MuroTipo, "experimental", cfg.MuroExperimental, "casillas", n);
             }
             return r;
         }
@@ -273,7 +295,7 @@ namespace PuenteWorldBox
                     for (int k = 0; k < pos.Count; k++)
                     {
                         if (p0 != null && k < p0.Cantidad) ColocarDeposito(fs[0], p0.Mineral, pos[k]);
-                        if (p1 != null && k < p1.Cantidad) ColocarDeposito(fs[1], p1.Mineral, World.world.GetTile(MapBox.width - 1 - pos[k].x, pos[k].y));
+                        if (p1 != null && k < p1.Cantidad) ColocarDeposito(fs[1], p1.Mineral, EraJuego.EspejoDe(pos[k]));
                     }
                 }
             }
@@ -400,22 +422,23 @@ namespace PuenteWorldBox
                         if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != r) continue;
                         int zx = ax + dx, zy = ay + dy;
                         if (zx < 1 || zx >= zxN / 2 - margenMuro) continue;
-                        TileZone z = Juego.Zona(zx, zy);
-                        TileZone zm = Juego.Zona(zxN - 1 - zx, zy);
+                        // (zx, zy) estan en coordenadas (u, v) de la orientacion activa: con corte horizontal la zona real es (zy, zx).
+                        TileZone z = EraJuego.Horizontal ? Juego.Zona(zy, zx) : Juego.Zona(zx, zy);
+                        TileZone zm = EraJuego.Horizontal ? Juego.Zona(zy, zxN - 1 - zx) : Juego.Zona(zxN - 1 - zx, zy);
                         if (z == null || zm == null || z.centerTile == null) continue;
                         // distancia entre sitios (zonas) >= sepMin
                         if ((zxN - 1 - zx) - zx < sepMin) continue;
                         if (!z.isGoodForNewCity(muestras[0])) continue;
-                        WorldTile centroEspejo = World.world.GetTile(w - 1 - z.centerTile.x, z.centerTile.y);
+                        WorldTile centroEspejo = EraJuego.EspejoDe(z.centerTile);
                         if (centroEspejo == null || !EraJuego.EsSuelo(centroEspejo)) continue;
                         if (centroEspejo.zone == null || !centroEspejo.zone.isGoodForNewCity(muestras[1])) continue;
-                        int q0 = Juego.CalidadSitio(zx, zy), q1 = Juego.CalidadSitio(centroEspejo.zone.x, centroEspejo.zone.y);
+                        int q0 = Juego.CalidadSitio(z.x, z.y), q1 = Juego.CalidadSitio(centroEspejo.zone.x, centroEspejo.zone.y);
                         int q = Math.Min(q0, q1);
                         if (q < calidadMinima) continue;
                         if (q > mejorQ)
                         {
                             mejorQ = q;
-                            mejor = new Sitio(); mejor.Zx = zx; mejor.Zy = zy; mejor.Centro = z.centerTile; mejor.Calidad = q0; mejor.Distancia = Math.Sqrt(dx * dx + dy * dy);
+                            mejor = new Sitio(); mejor.Zx = z.x; mejor.Zy = z.y; mejor.Centro = z.centerTile; mejor.Calidad = q0; mejor.Distancia = Math.Sqrt(dx * dx + dy * dy);
                             mejorEspejo = new Sitio(); mejorEspejo.Zx = centroEspejo.zone.x; mejorEspejo.Zy = centroEspejo.zone.y; mejorEspejo.Centro = centroEspejo; mejorEspejo.Calidad = q1;
                         }
                     }
@@ -592,6 +615,7 @@ namespace PuenteWorldBox
             Dictionary<string, object> r = new Dictionary<string, object>();
             r["version"] = 1;
             r["hay_era"] = eraActiva;
+            if (eraActiva && eraCfg != null && eraCfg.Llanura) { r["formato"] = "llanura"; r["regiones"] = 2; }
             if (!hayEscenario) return r;
             double t = Math.Max(0.0, Juego.TiempoMundo() - t0Escenario);
             r["tiempo_juego_s"] = Math.Round(t, 2);
@@ -620,10 +644,12 @@ namespace PuenteWorldBox
                     if (vivo) { pob += p; ciu += c; ter += z; ej += e; edi += b; }
                 }
                 List<Kingdom> vivosDeF = ReinosVivos(f);
-                civs.Add(Json.Objeto("faccion", f.Id, "especie", f.Especie, "vivo", FaccionViva(f), "poblacion", pob, "ciudades", ciu, "territorio", ter, "ejercito", ej, "edificios", edi,
+                int anioEliminada; bool eliminada = llanuraEliminadas.TryGetValue(f.Id, out anioEliminada);
+                civs.Add(Json.Objeto("faccion", f.Id, "region", f.Indice, "eliminada_en_anio", eliminada ? (object)anioEliminada : null, "especie", f.Especie, "vivo", FaccionViva(f), "poblacion", pob, "ciudades", ciu, "territorio", ter, "ejercito", ej, "edificios", edi,
                     "almacen", AlmacenDe(vivosDeF), "rey", EraJuego.EstadisticasRey(ReinoPrincipal(f)), "reinos", reinos, "rasgos_era", rasgosEraDe(f.Id), "rasgos_mantenidos", mant.EstadoDe(f.Id)));
             }
             r["civilizaciones"] = civs;
+            if (eraActiva) { try { r["diagnostico"] = DiagnosticoEra(); } catch (Exception) { } }   // solo lectura, para el registro (MundoWorldBoxDiagnostico.cs)
             List<object> externos = new List<object>();
             foreach (KeyValuePair<long, int> kv in reinoCiv)
             {
@@ -885,7 +911,7 @@ namespace PuenteWorldBox
             }
             else
             {
-                int a = ancho > 0 ? ancho : (eraCfg != null && eraCfg.MuroAncho > 0 ? eraCfg.MuroAncho : 4);
+                int a = ancho > 0 ? ancho : (eraCfg != null && eraCfg.MuroAncho > 0 ? eraCfg.MuroAncho : 16);
                 int n = EraJuego.PonerMuro(a, eraCfg != null ? eraCfg.MuroTipo : "mountains");
                 Evento("muro_puesto", "x0", EraJuego.MuroX0, "x1", EraJuego.MuroX1, "casillas", n);
                 r["casillas_puestas"] = n;
@@ -917,7 +943,7 @@ namespace PuenteWorldBox
             City c = CiudadDe(f);
             if (c == null) throw new ErrorPuente(Codigos.SolicitudInvalida, "La faccion no tiene ciudad.");
             WorldTile centro = c.getTile(false);
-            bool izq = centro.x < MapBox.width / 2;
+            bool izq = EraJuego.U(centro) < MapBox.width / 2;
             HashSet<long> zonas = new HashSet<long>();
             List<WorldTile> pos = EraJuego.PosicionesDepositos(centro, cantidad, radio, zonas, izq);
             int puestos = 0, espejados = 0;
@@ -929,7 +955,7 @@ namespace PuenteWorldBox
                 List<object> par = new List<object>(); par.Add(t.x); par.Add(t.y); lista.Add(par);
                 if (espejo)
                 {
-                    WorldTile e = World.world.GetTile(MapBox.width - 1 - t.x, t.y);
+                    WorldTile e = EraJuego.EspejoDe(t);
                     if (EraJuego.PonerEdificio(mineral, e) != null) espejados++;
                 }
             }

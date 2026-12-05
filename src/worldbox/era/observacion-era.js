@@ -39,7 +39,15 @@ export function normalizarEstadoEra(x) {
     depositos: Array.isArray(x.depositos) ? x.depositos.filter(objeto).map(d => ({ faccion: String(d.faccion ?? ''), mineral: String(d.mineral ?? ''), presente: d.presente === true })) : [],
     eventos, siguiente_evento: siguiente,
     mantenimiento: objeto(x.mantenimiento) ? escalares(x.mantenimiento, 16) : null,
+    diagnostico: normalizarDiagnostico(x.diagnostico),
   };
+}
+// Diagnostico del puente (muertes por causa de cada civilizacion y fuego por mitad del mapa; docs/worldbox-llanura.md §8). Va al registro, NUNCA a la observacion del modelo.
+const numeros = (o, max = 16) => Object.fromEntries(Object.entries(escalares(o, max)).filter(([, v]) => typeof v === 'number'));
+function normalizarDiagnostico(d) {
+  if (!objeto(d)) return null;
+  const muertes = Object.fromEntries(Object.entries(objeto(d.muertes) ? d.muertes : {}).slice(0, 8).filter(([k, v]) => /^[a-zA-Z0-9_-]{1,40}$/.test(k) && objeto(v)).map(([k, v]) => [k, numeros(v)]));
+  return { muertes, fuego: numeros(d.fuego) };
 }
 // Respuesta de POST /v1/era/rasgos: solo lo necesario para el registro.
 export function normalizarRespuestaRasgos(x) {

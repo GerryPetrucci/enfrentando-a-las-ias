@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   Lanzador para humanos de la practica y la grabacion del formato «era» de WorldBox (sin modelos de pago, sin API).
 
@@ -18,7 +18,7 @@
 .EXAMPLE
   .\worldbox-puente\grabar-era.ps1 -Modo corto -SinGrabacion
   .\worldbox-puente\grabar-era.ps1 -Modo respuestas -Respuestas respuestas-era\prueba1 -Calendario corto
-  .\worldbox-puente\grabar-era.ps1 -Modo mundo -Tamano large -Plantilla pancake -AnchoMuro 8
+  .\worldbox-puente\grabar-era.ps1 -Modo mundo -Tamano large -Plantilla pancake -AnchoMuro 16
   .\worldbox-puente\grabar-era.ps1 -Modo respuestas -Respuestas respuestas-era\prueba1 -Manual -Interfaz
   .\worldbox-puente\grabar-era.ps1 -Modo respuestas -Respuestas respuestas-era\prueba1 -CamaraAuto      # zoom automatico (por omision la camara es tuya)
   .\worldbox-puente\grabar-era.ps1 -Modo corto -SinGrabacion -SinVigilante -SinUnicoReino            # pruebas: sin vigilante del muro ni reino unico (por omision estan activos)
@@ -33,7 +33,7 @@ param(
   # Escenario
   [ValidateSet('', 'tiny', 'small', 'standard', 'large', 'huge')][string]$Tamano = '',
   [ValidateSet('', 'continent', 'boring_plains', 'pancake')][string]$Plantilla = '',
-  [string]$MapaGuardado, [int]$AnchoMuro = -1, [int]$Minerales = 0,
+  [string]$MapaGuardado, [ValidateScript({ $_ -in @(-1, 0, 2, 16) })][int]$AnchoMuro = -1, [int]$Minerales = 0,
   [int]$AnioMuro = 0, [int]$AnioLimite = 0, [string]$Intervenciones, [string]$IntervencionesGuerra,
   [string]$VelocidadDesarrollo, [string]$VelocidadGuerra, [int]$Semilla = 7, [int]$Anios = 0,
   # Presentacion
@@ -77,10 +77,10 @@ if ($VigilanteModo -and -not $SinVigilante) { $comun += "--vigilante-modo=$Vigil
 if ($SinUnicoReino) { $comun += '--sin-unico-reino' }
 $opsCal = @()
 if ($calendarioCorto) { $opsCal = @('--anio-muro=60', '--anio-limite=90', '--intervenciones=20,35,50', '--intervenciones-guerra=1,3', '--anios-espera-rasgos=5') }
-if ($AnioMuro -gt 0) { $opsCal = $opsCal | Where-Object { $_ -notmatch '^--anio-muro=' }; $opsCal += "--anio-muro=$AnioMuro" }
-if ($AnioLimite -gt 0) { $opsCal = $opsCal | Where-Object { $_ -notmatch '^--anio-limite=' }; $opsCal += "--anio-limite=$AnioLimite" }
-if ($Intervenciones) { $opsCal = $opsCal | Where-Object { $_ -notmatch '^--intervenciones=' }; $opsCal += "--intervenciones=$Intervenciones" }
-if ($IntervencionesGuerra) { $opsCal = $opsCal | Where-Object { $_ -notmatch '^--intervenciones-guerra=' }; $opsCal += "--intervenciones-guerra=$IntervencionesGuerra" }
+if ($AnioMuro -gt 0) { $opsCal = @($opsCal | Where-Object { $_ -notmatch '^--anio-muro=' }); $opsCal += "--anio-muro=$AnioMuro" }
+if ($AnioLimite -gt 0) { $opsCal = @($opsCal | Where-Object { $_ -notmatch '^--anio-limite=' }); $opsCal += "--anio-limite=$AnioLimite" }
+if ($Intervenciones) { $opsCal = @($opsCal | Where-Object { $_ -notmatch '^--intervenciones=' }); $opsCal += "--intervenciones=$Intervenciones" }
+if ($IntervencionesGuerra) { $opsCal = @($opsCal | Where-Object { $_ -notmatch '^--intervenciones-guerra=' }); $opsCal += "--intervenciones-guerra=$IntervencionesGuerra" }
 
 if ($Modo -eq 'mundo') {
   $guion = 'herramientas/worldbox-era-mundo.mjs'

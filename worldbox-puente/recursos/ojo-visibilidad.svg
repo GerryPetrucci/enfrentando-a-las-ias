@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 40" role="img" aria-label="Visibilidad">
+  <path d="M3 20C10 8 20 3 32 3s22 5 29 17c-7 12-17 17-29 17S10 32 3 20Z"
+        fill="none" stroke="#f2f0ed" stroke-width="5" stroke-linejoin="round"/>
+  <circle cx="32" cy="20" r="9" fill="#e8b64e"/>
+  <circle cx="32" cy="20" r="4" fill="#101014"/>
+</svg>

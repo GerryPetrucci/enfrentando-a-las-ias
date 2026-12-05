@@ -161,6 +161,7 @@ ffmpeg -i "RUTA\grabacion.mkv" -af volumedetect -vn -f null NUL
 
 ## Zoom por fase
 
+(`POST /v1/camara` también acepta `{modo:"mapa", zoom}` sin facción: plano fijo centrado en el medio del mapa, sin seguir a nadie; lo usa el formato llanura, verificado en vivo el 18-11-2026.)
 Solo con `--grabacion` y un puente que anuncie `capacidades.camara`. Usa `POST /v1/camara {faccion, zoom}` en modo limpio (el
 puente mueve la cámara con `setTargetZoom`, que **suaviza** el cambio; no hay salto brusco). Rango del juego: 10 (muy cerca) a
 211 (todo el mapa); menor = más cerca.
@@ -382,3 +383,89 @@ Estimación (no medida con OBS ni con modelos): ver las duraciones por fase medi
 La partida queda como cualquier otra en `data/pruebas/worldbox/<id>-1/` (`eventos.jsonl`, `reporte.json`). Audítala y revisa los
 costos como siempre (`node src/worldbox/auditar.js <carpeta>`). Los textos públicos y los títulos siguen la regla de
 `AGENTS.md`; este modo no genera voz ni paquete: la narración es la tuya.
+
+## Formatos 16:9 y 9:16 de una grabación de OBS (video por tramos)
+
+La grabación se hace una sola vez en 16:9 (3840×2160, pantalla del juego completa, cámara y visibilidad movidas a mano). Después:
+
+```powershell
+node herramientas/worldbox-formatos.mjs "grabaciones/AAAA-MM-DD HH-MM-SS.mkv" --inicio=19 --fin=120 --carpeta=grabaciones/listos/worldbox --nombre=prueba
+```
+
+Sale `NOMBRE_16x9.mp4` (1920×1080, pantalla completa) y `NOMBRE_9x16.mp4` (1080×1920, fondo `--noche`, vista central cuadrada arriba y la tarjeta «Reinos en juego» debajo). La vista cuadrada es el centro de la pantalla, así que sirve con cualquier zoom o acercamiento a un reino. Las medidas están en `herramientas/worldbox-formatos.mjs` y las comprueba `src/pruebas/worldbox-formatos.test.js`. Antes de grabar, desactiva el HDR de Windows en el monitor que captura OBS: con HDR la imagen sale oscura.
+
+## Tarjetas estáticas (F2 del video por tramos)
+
+Siete tarjetas, en 16:9 y 9:16 (14 PNG), con las cifras reales del reglamento `llanura-1.0` y del catálogo: portada, mapa, razas, terreno (minerales y biomas), calendario, intervenciones y cómo se gana. Salen con los tokens de marca del sitio y todo dentro de la zona segura de cada formato.
+
+```powershell
+node herramientas/worldbox-tarjetas.mjs --captura="RUTA\captura-mapa.png"
+```
+
+Salen en `grabaciones/listos/worldbox/tarjetas-estaticas/` (`01-portada_16x9.png`, `02-mapa_9x16.png`...). `--captura` es opcional: un PNG cuadrado del mapa real para la tarjeta «mapa» (sin él, la tarjeta dibuja un esquema). Se saca de una grabación con ffmpeg, por ejemplo:
+
+```powershell
+ffmpeg -ss 12 -i "grabaciones/2026-11-18 23-45-54.mkv" -frames:v 1 -vf "crop=1976:1976:932:96,scale=1000:1000" captura-mapa.png
+```
+
+Otras opciones: `--tarjeta=mapa,razas`, `--formato=16x9`, `--salida=CARPETA`. La herramienta falla si algo de una tarjeta se sale de la zona segura o desborda su caja. La página (`web/worldbox-tarjetas.html`) necesita los datos que sirve la herramienta: no se abre sola con `node src/servidor.js`. Si cambia el reglamento o el catálogo, basta con volver a correr el comando.
+
+## Paquete de piloto de una partida (F3 del video por tramos)
+
+A partir de los archivos de UNA partida (`eventos.jsonl` y `linea-de-tiempo.json`), una sola herramienta deja las tarjetas dinámicas, la guía de cortes y la hoja de narración:
+
+```powershell
+node herramientas/worldbox-guia.mjs --carpeta=data/pruebas/worldbox/CARPETA-DE-LA-PARTIDA --desfase=19 --captura="RUTA\captura-mapa.png"
+```
+
+Salen en `grabaciones/listos/worldbox/<fecha>_seed-<seed>/`:
+- `tarjetas/`: las 7 estáticas y las dinámicas (`08-elecciones`, `09-intervencion-1`…, `resultado`), en 16:9 y 9:16, con el nombre del modelo y su razonamiento. Falla si algo se sale de la zona segura.
+- `guia-de-cortes.md`: el minuto:segundo **del video** de cada hito, la tarjeta que le toca y si el tramo es «seguro para el gancho», «puede sugerir quién va ganando» o «REVELA el resultado». Incluye candidatos de gancho de ~3,5 s.
+- `hoja-de-narracion.md`: los hechos y cifras reales de cada pieza de la escaleta (no es un guion).
+
+`--desfase` son los segundos del video en que ocurre «Listo para grabar»: tiempo del video = `t_real_s` + desfase (0 si pulsaste grabar justo ahí). `--solo-textos` no abre el navegador. Los tiempos de `worldbox-cortes.mjs` son los de la línea de tiempo: súmales el mismo desfase.
+
+## El año en la tarjeta «Reinos en juego»
+
+La tarjeta de reinos del juego (la que sale a la derecha y en el recorte vertical) muestra el **año de la partida** en oro, arriba a la derecha: `AÑO 63`. Se calcula como en el resto del puente (1 + minutos de mundo desde la fundación del escenario, 60 s = 1 año) y es solo presentación: no entra en reglas ni en el protocolo. Antes de que haya un mundo, o sin escenario de WorldBox, no se muestra. Hay que reinstalar la DLL (`.\worldbox-puente\integracion.ps1 reiniciar`) para que una versión vieja del mod lo tenga.
+
+## Velocidad en la tarjeta y Ctrl + rueda hasta x40
+
+- **Velocidad en la tarjeta «Reinos en juego»:** en la línea pequeña de arriba, junto al año: `2 vivos · En marcha · x5`. Es la velocidad real del juego en ese momento.
+- **x40 con Ctrl + rueda:** el juego deja x40 fuera de la rueda (su código solo la incluye con el modo de depuración). El mod la añade: con Ctrl pulsado, si giras la rueda estando en la velocidad anterior a x40 y el juego no puede subir más, pasa a x40. Bajar desde x40 lo hace el propio juego (x20, x15…). Probado en el juego real con una rueda simulada.
+
+## Guía del recorte vertical en OBS (solo para ti, sin grabarse)
+
+```powershell
+node herramientas/obs-guia-vertical.mjs
+```
+
+Deja `grabaciones/obs/guia-vertical-3840x2160.png`: un PNG **transparente** del tamaño del lienzo con el **cuadrado verde** que entra en el recorte 9:16 (sale de `worldbox-formatos.mjs`, así que siempre coincide), líneas de tercios, una cruz al centro y un recuadro ámbar con la tarjeta de reinos (no muevas ese panel: el vertical la recorta de ahí). Para verla tú y que no se grabe, en OBS:
+
+1. Deja tu escena de siempre (la que graba) **sin** la guía; llamémosla «Grabación».
+2. Clic derecho en ella → **Duplicar** → llámala «Guía». En «Guía» agrega **Fuente → Imagen** con el PNG y ajústala a todo el lienzo (clic derecho → Transformar → Ajustar a pantalla).
+3. Activa **Modo estudio**. Aparecen dos paneles: **Vista previa** (izquierda) y **Programa** (derecha).
+4. Pon «Guía» en la vista previa y «Grabación» en el programa. **No pulses «Transición».**
+5. Graba. OBS graba el **programa** (limpio); el cuadrado solo lo ves tú en la vista previa, con el juego en vivo.
+
+Antes de una partida larga haz una grabación de 5 s y comprueba que no sale la guía. Este procedimiento es el comportamiento documentado del Modo estudio de OBS; no está probado en tu instalación.
+
+## Aislamiento: solo las razas y sus recursos
+
+Nada ajeno debe poder eliminar a una civilización antes de la guerra. En `llanura` y en `era`: rebeliones, desastres naturales, otros desastres y **aparición de animales salvajes** apagados (`world_law_*` en `PERFIL_ERA.partida.leyes`), la fauna silvestre se limpia al arrancar y, **durante la partida, el puente retira cada 0,5 s reales** los animales del reino «silvestre» que aparezcan (medido: en una partida de 90 años salieron lobos, zorros, mapaches, ratas, esqueletos y bichos inofensivos aun con la ley apagada) (nunca toca a una civilización ni a quien quedó sin reino). Cada retirada deja un evento `fauna_retirada` en la línea de tiempo. Para auditar una partida:
+
+```powershell
+node herramientas/worldbox-guia.mjs --auditar=data/pruebas/worldbox/CARPETA-DE-LA-PARTIDA
+```
+
+Dice qué leyes quedaron apagadas **y aplicadas**, cuánta fauna se quitó al arrancar y durante la partida, y si alguien cayó antes de la guerra. Sale con código 3 si algo falla.
+
+### Variante con fuente de navegador (recomendada si ya usas la capa `worldbox-vivo.html`)
+
+La capa que ya tienes en OBS (`http://localhost:4321/worldbox-vivo.html?formato=16x9`) es de la escena que se graba y **no puede** mostrar la guía solo en la vista previa: una fuente se ve igual en la vista previa y en la grabación. La guía va en **otra** fuente de navegador, que solo existe en la escena «Guía»:
+
+1. Con el servidor del proyecto encendido (`node src/servidor.js`), en la escena **«Guía»** agrega una **Fuente → Navegador** con la dirección `http://localhost:4321/worldbox-guia.html`, ancho **3840** y alto **2160**, y déjala encima de todo.
+2. Usa el Modo estudio como arriba: «Guía» en la vista previa, «Grabación» en el programa, sin pulsar «Transición». La guía no está en «Grabación», así que no se graba.
+3. Seguro extra (no probado en tu OBS): si OBS marca esa fuente como activa en el programa, la página se oculta sola. Con `?siempre=1` al final de la dirección se desactiva ese seguro.
+
+Es la misma guía que el PNG (cuadrado verde del recorte vertical, tercios, cruz, tarjeta de reinos en ámbar) y sus medidas salen de `web/casino/worldbox-recorte.js`, la misma fuente que usa el recorte.

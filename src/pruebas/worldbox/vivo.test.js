@@ -134,7 +134,7 @@ test('crearEstadoVivo: esquema version 1, fases, eliminaciones, ranking y ganado
   await vivo.emitir({ fase: 'turno', turno: 1, tiempo_juego_s: 50, snapshot: [fila('f1', true, 9, 9), fila('f2', false, 0, 0)], puntos: { f1: 113, f2: 0 } });
   await vivo.emitir({ fase: 'fin', turno: 1, snapshot: [fila('f1', true, 9, 9), fila('f2', false, 0, 0)], puntos: { f1: 20, f2: 90 } });
   await vivo.cerrar();
-  assert.deepEqual(guardados.map(g => g.fase), ['preparando', 'pensando', 'decidio', 'aplicando', 'turno', 'fin']); assert.deepEqual(FASES, ['preparando', 'pensando', 'decidio', 'esperando', 'aplicando', 'turno', 'fin']);
+  assert.deepEqual(guardados.map(g => g.fase), ['preparando', 'pensando', 'decidio', 'aplicando', 'turno', 'fin']); assert.deepEqual(FASES, ['preparando', 'portada', 'inicio', 'pensando', 'decidio', 'esperando', 'aplicando', 'turno', 'fin']);
   for (const g of guardados) { assert.deepEqual(Object.keys(g).sort(), CLAVES); assert.equal(g.version, 1); assert.equal(g.turnos, 24); assert.ok(!Number.isNaN(Date.parse(g.actualizado))); assert.deepEqual(Object.keys(g.facciones[0]).sort(), ['ciudades', 'color', 'id', 'nombre', 'poblacion', 'puntos', 'territorio', 'vivo']); }
   const [, pensando, decidio, aplicando, turno, fin] = guardados;
   assert.deepEqual([pensando.activo, pensando.decision], ['f1', null]);

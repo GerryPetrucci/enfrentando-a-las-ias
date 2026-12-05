@@ -7,6 +7,30 @@ import { correrCompetencia } from '../../worldbox/orquestador.js';
 import { crearBot } from '../../worldbox/bots.js';
 import { servidor, servirPuente } from './ayudas.js';
 
+test('avance lento: avisa y recupera la misma solicitud sin duplicar la mutacion ni filtrar secretos', async t => {
+  const ids = [], diagnosticos = [];
+  let trabajo, terminarTrabajo, mutaciones = 0;
+  const url = await servidor(t, async (req, b) => {
+    ids.push(b.id_solicitud);
+    trabajo ??= new Promise(resolve => { mutaciones++; terminarTrabajo = resolve; });
+    // El resultado solo llega cuando el cliente ha reintentado. No depende de
+    // encajar dos temporizadores de 110/160 ms bajo la carga de la suite completa.
+    if (ids.length === 2) setTimeout(() => terminarTrabajo({ protocolo: 1, ok: true, tiempo_juego_s: 60, terminal: false }), 60);
+    return { body: await trabajo };
+  });
+  const a = crearAdaptadorHttp({ url, token: 'SECRETO_NO_LOG', timeoutMs: 1000, avisoLentoMs: 20, diagnosticar: e => diagnosticos.push(e) });
+  assert.equal((await a.avanzar({ segundos_juego: 60 })).tiempo_juego_s, 60);
+  assert.equal(mutaciones, 1);
+  assert.equal(ids.length, 2);
+  assert.equal(ids[0], ids[1]);
+  assert.ok(diagnosticos.some(e => e.tipo === 'puente_esperando'));
+  assert.ok(diagnosticos.some(e => e.tipo === 'puente_error' && e.codigo === 'tiempo_agotado'));
+  assert.ok(diagnosticos.some(e => e.tipo === 'puente_recuperado'));
+  assert.ok(!JSON.stringify(diagnosticos).includes('SECRETO_NO_LOG'));
+  assert.doesNotThrow(() => crearAdaptadorHttp({ token: 'x', timeoutMs: 210000 }));
+  assert.throws(() => crearAdaptadorHttp({ token: 'x', timeoutMs: 600001 }));
+});
+
 test('HTTP habla protocolo v1 con token y normaliza todas las operaciones', async t => {
   const sim = crearAdaptadorSimulado(), peticiones = [];
   const url = await servidor(t, async (req, b) => {

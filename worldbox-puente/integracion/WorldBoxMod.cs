@@ -15,6 +15,7 @@ namespace PuenteWorldBox
         private string carpeta;
         private bool fallo;
         private int cuadrosSinMundo;
+        private VistaReinos vista;
 
         private void Awake()
         {
@@ -31,6 +32,7 @@ namespace PuenteWorldBox
                 LeerArchivoConfiguracion(cfg);
                 servidor = new ServidorPuente(cfg);
                 servidor.Iniciar();
+                vista = gameObject.AddComponent<VistaReinos>();
                 Debug.Log("[PuenteWorldBox] Awake: servidor en 127.0.0.1:" + servidor.Puerto + " (token en " + servidor.RutaArchivoToken + "), hilo=" + System.Threading.Thread.CurrentThread.ManagedThreadId);
             }
             catch (Exception e)
@@ -70,6 +72,7 @@ namespace PuenteWorldBox
                     {
                         mundo = new MundoWorldBox(carpeta);
                         servidor.Mundo = mundo;
+                        if (vista != null) vista.Mundo = mundo;
                         Debug.Log("[PuenteWorldBox] Mundo listo: " + MapBox.width + "x" + MapBox.height + ", " + mundo.Acciones.Todas.Count + " acciones anunciadas.");
                     }
                 }
@@ -100,6 +103,7 @@ namespace PuenteWorldBox
 
         private void Cerrar()
         {
+            if (vista != null) { vista.Restaurar(); Destroy(vista); vista = null; }
             try
             {
                 if (servidor != null) { servidor.Detener(); servidor = null; }

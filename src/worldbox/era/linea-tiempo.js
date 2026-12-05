@@ -18,6 +18,8 @@ export function describirEventoJuego(e, nombre = id => id) {
     case 'ciudad_fundada': return { tipo: 'ciudad_fundada', descripcion: `${quien(e.faccion)} funda una ciudad`, importancia: 'baja' };
     case 'ciudad_destruida': return { tipo: 'ciudad_destruida', descripcion: `Se destruye una ciudad de ${quien(e.faccion)}`, importancia: 'media' };
     case 'ciudad_conquistada': return { tipo: 'ciudad_conquistada', descripcion: `${quien(e.a)} conquista una ciudad de ${quien(e.de)}`, importancia: 'alta' };
+    // El puente retira la fauna silvestre que aparece durante la partida (nada ajeno debe poder eliminar a una civilizacion): se anota para la auditoria de aislamiento.
+    case 'fauna_retirada': return { tipo: 'fauna_retirada', descripcion: `Se retiran ${e.cantidad} animales silvestres`, importancia: 'baja', cantidad: e.cantidad, tipos: e.tipos };
     case 'velocidad_cambiada': return { tipo: 'velocidad', descripcion: `El juego pasa de ${e.de} a ${e.a}`, importancia: 'media' };
     default: return null;
   }

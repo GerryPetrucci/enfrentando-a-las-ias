@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Guía del recorte vertical · solo para ti</title>
+<!-- GUIA PARA COLOCAR LA CAMARA al grabar WorldBox (docs/worldbox-grabacion.md, «Guía del recorte vertical en OBS»). Fuente de navegador de OBS con fondo transparente que dibuja el cuadrado
+     que entra en el recorte vertical 9:16, tercios, una cruz al centro y la tarjeta de reinos. Las medidas salen de casino/worldbox-recorte.js: las mismas del recorte real.
+     NO debe grabarse: se agrega SOLO a la escena «Guía» del Modo estudio (la que ves en la vista previa), nunca a la escena que graba. Como seguro extra, si OBS dice que la fuente esta
+     activa en el PROGRAMA (lo que se graba/transmite), la guia se oculta sola. Con ?siempre=1 se desactiva ese seguro. Tamano de la fuente en OBS: 3840 x 2160 (el lienzo). -->
+<link rel="stylesheet" href="sitio.css?v=__V__">
+<style>
+  /* sitio.css fija color-scheme: dark, que pinta el lienzo de oscuro y rompe la transparencia en OBS: se anula (igual que web/worldbox-vivo.html). */
+  :root { color-scheme: normal; }
+  html, body { background: transparent !important; margin: 0; width: 100%; height: 100%; overflow: hidden; }
+  /* Se dibuja a 3840x2160 (los pixeles de la grabacion) y se escala sola al tamano de la fuente. Sin animaciones (en OBS/CEF dan fallos). */
+  #g { position: absolute; left: 0; top: 0; width: 3840px; height: 2160px; transform-origin: 0 0; font-family: var(--titulos); }
+  #g[hidden] { display: none; }
+  .caja { position: absolute; box-sizing: border-box; }
+  .vista { border: 12px solid #00e676; }
+  .tercio-v { width: 3px; background: rgba(255,255,255,.55); }
+  .tercio-h { height: 3px; background: rgba(255,255,255,.55); }
+  .cruz-h { height: 4px; background: #00e676; }
+  .cruz-v { width: 4px; background: #00e676; }
+  .tarjeta { border: 6px solid #ffb300; border-radius: 34px; }
+  .etiqueta { position: absolute; padding: 6px 18px; font: 800 64px/1 var(--titulos); letter-spacing: .06em; text-transform: uppercase; background: rgba(0,0,0,.65); }
+  .etiqueta.verde { color: #00e676; }
+  .etiqueta.ambar { color: #ffb300; font-size: 34px; font-weight: 700; letter-spacing: .02em; text-transform: none; font-family: var(--texto); }
+</style>
+</head>
+<body>
+<div id="g"></div>
+<script type="module">
+  import { PANTALLA, VISTA, TARJETA } from './casino/worldbox-recorte.js';
+  const g = document.getElementById('g');
+  const caja = (clase, x, y, w, h) => { const d = document.createElement('div'); d.className = `caja ${clase}`; Object.assign(d.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` }); g.append(d); return d; };
+  const texto = (clase, t, x, y) => { const d = document.createElement('div'); d.className = `etiqueta ${clase}`; d.textContent = t; Object.assign(d.style, { left: `${x}px`, top: `${y}px` }); g.append(d); };
+  const { x, y, lado } = VISTA, tercio = Math.round(lado / 3), cx = x + lado / 2, cy = y + lado / 2;
+  caja('vista', x, y, lado, lado);                                                     // el cuadrado del recorte vertical
+  for (const k of [1, 2]) { caja('tercio-v', x + k * tercio - 1, y, 3, lado); caja('tercio-h', x, y + k * tercio - 1, lado, 3); }
+  caja('cruz-h', cx - 70, cy - 2, 140, 4); caja('cruz-v', cx - 2, cy - 70, 4, 140);   // cruz al centro
+  caja('tarjeta', TARJETA.x, TARJETA.y, TARJETA.ancho, TARJETA.alto);                  // la tarjeta de reinos (no la muevas)
+  texto('verde', 'Vertical 9:16', x + 36, y + 36);
+  texto('ambar', 'Tarjeta de reinos: no la muevas', TARJETA.x + 14, TARJETA.y + TARJETA.alto + 18);
+  const ajustar = () => { g.style.transform = `scale(${window.innerWidth / PANTALLA.ancho})`; };
+  ajustar(); window.addEventListener('resize', ajustar);
+  // Seguro: la guia NUNCA debe salir en lo que se graba. OBS avisa con obsSourceActiveChanged cuando la fuente pasa a estar activa en el programa; entonces se oculta.
+  const siempre = new URLSearchParams(location.search).get('siempre') === '1';
+  window.addEventListener('obsSourceActiveChanged', (e) => { g.hidden = e.detail?.active === true && !siempre; });
+</script>
+</body>
+</html>

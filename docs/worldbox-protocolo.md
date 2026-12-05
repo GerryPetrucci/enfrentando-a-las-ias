@@ -242,6 +242,34 @@ cámara: el modelo no lo ve. Idempotente por `id_solicitud`.
 registra el evento `muro_quitado`; no devuelve la vegetación que el muro borró. `minerales`: `{faccion, mineral, cantidad:1..24, radio?:4..30, espejo?:bool}`
 coloca depósitos alrededor de la capital (con `espejo`, también los espejados en la otra mitad). Un depósito es de **un solo uso**: la ciudad lo agota.
 
+## Formato «llanura» (etapa 1, aditivo)
+
+Segundo formato del arena de IAs ([`worldbox-llanura.md`](worldbox-llanura.md), reglas `llanura-1.0`): terreno **llano de un solo tipo por región**, muro delgado con vigilante y sin rasgos.
+Reutiliza las rutas `/v1/era/*` (estado, muro, velocidad) y el vigilante, el reino único, las leyes y la edad de la era; solo cambia cómo se prepara el terreno y quién es de quién.
+Sin `opciones.llanura` el puente se comporta como antes.
+
+### `opciones.llanura` de `POST /v1/escenario/reiniciar`
+
+Objeto opcional dentro de `opciones`. **No puede ir junto con `opciones.era`** (`400 solicitud_invalida`). Etapa 1: exactamente 2 facciones y 2 regiones; una forma inválida es `400`.
+
+| Clave | Tipo | Efecto |
+|---|---|---|
+| `regiones` | entero, obligatorio | Debe ser **2** y igual al número de facciones (3 y 4 llegan en las etapas siguientes). Facción 1 = región 0 (arriba; izquierda con `orientacion:"vertical"`), facción 2 = región 1 (abajo; derecha con vertical). |
+| `muro` | `{ancho:2}` (def. 2) | Muro delgado de montaña de punta a punta en el centro (columnas 95 y 96 en 192×192). Otro ancho, `experimental` o `espejo` son `400`. Las zonas de 8×8 que lo tocan quedan sin dueño: franja neutral de 16 casillas con el muro en medio. |
+| `orientacion` | `"horizontal"` (def.) \| `"vertical"` | Dirección del corte (por omisión **horizontal** desde el 15-11-2026). `vertical`: izquierda/derecha. `horizontal`: arriba/abajo (región 0 = filas de menor y, región 1 = las de mayor y); el muro ocupa las filas 95 y 96 en 192×192 y `muro.x0`/`x1` de las respuestas son **filas**. Otro valor es `400`. La respuesta añade `era.preparacion.orientacion`. Sirve para separar el efecto de la geometría del de ser la segunda facción. |
+| `biomas` | `{faccion: "biome_*"}` | Bioma de la región de cada facción; sin entrada se pinta `biome_grass` (pasto). |
+| `minerales`, `leyes`, `edad`, `pausar_edades`, `limpiar_fauna`, `igualar_arranque`, `contar_derivados`, `unico_reino`, `vigilante`, `facciones`, `mapa_reinos` | como en `opciones.era` | Sin cambios. |
+
+Qué hace al reiniciar (en este orden): pone **todo el mapa** en un solo tipo principal de suelo (`soil_low`, agua y montaña incluidas) sin superficie; pinta cada región con la superficie baja (`tile_low`) del bioma de su facción,
+nunca `tile_high`; rehace la flora de la plantilla en posiciones espejadas con las especies de cada bioma; levanta el muro; elige los dos sitios como espejo exacto (misma calidad); coloca los minerales a distancias equivalentes.
+La plantilla que se pide es `boring_plains`. La respuesta añade `era.preparacion.regiones`, `era.preparacion.censo` (`izquierda`, `derecha` y `mapa`: casillas por `tipo_principal|superficie`; cada región debe tener **una sola** clave) y `era.formato:"llanura"`.
+
+### `GET /v1/era/estado` con llanura
+
+Suma `formato:"llanura"` y `regiones:2` arriba, y en cada civilización `region` (0 o 1) y `eliminada_en_anio` (`null` mientras vive). El vigilante decide el lado por **región** (`VigilanteLlanura.Evaluar`): una unidad en la franja
+neutral de su propio lado es correcta; sobre el muro (`sobre_el_muro`) o en la otra región se devuelve (o se elimina u observa, según `modo`). El guardián de territorio libera toda zona de una ciudad que toque el muro o caiga en otra región.
+Con 2 regiones el resultado es el mismo que el del muro delgado de la era; la lógica pura (`RegionesLlanura`, `VigilanteLlanura`, `LlanuraConfig` en `src/ControlLlanura.cs`) está pensada para N regiones y hoy lanza `ArgumentException` con otro N.
+
 ## Perfil de observación requerido por el núcleo Node
 
 El cable deja abiertos los objetos de estado. Para que el orquestador puntúe, cada facción

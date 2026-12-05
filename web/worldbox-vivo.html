@@ -27,6 +27,11 @@
   .faccion h3 { margin: 0 0 4px; font: 800 28px var(--titulos); letter-spacing: .06em; text-transform: uppercase; color: var(--c); }
   .faccion .datos { display: flex; gap: 14px; font: 600 19px var(--texto); color: var(--hueso); }
   .faccion .datos span { color: var(--suave); font-weight: 400; }
+  .faccion .metricas-pausa { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin:18px 0 15px; }
+  .faccion .metrica { padding:10px 9px; border:1px solid var(--borde); border-radius:11px; background:rgba(255,255,255,.035); }
+  .faccion .metrica strong { display:block; font:800 27px var(--titulos); color:var(--hueso); }
+  .faccion .metrica span { display:block; font:700 11px var(--texto); letter-spacing:.06em; text-transform:uppercase; color:var(--suave); }
+  .faccion .elecciones-titulo { margin-top:8px; font:800 12px var(--titulos); letter-spacing:.12em; text-transform:uppercase; color:var(--oro); }
   .faccion .estado { margin-top: 2px; font: 700 15px var(--texto); letter-spacing: .08em; text-transform: uppercase; color: var(--aviso); }
   .faccion .elegido { margin-top: 4px; font: 600 16px/1.25 var(--texto); color: var(--hueso); max-width: 420px; }
   .faccion .rasgos { margin-top: 2px; font: 400 14px/1.25 var(--texto); color: var(--suave); max-width: 420px; }
@@ -35,25 +40,51 @@
   .subtitulo .texto { margin: 8px 0 0; font: 700 34px/1.2 var(--texto); }
   .subtitulo .razon { margin: 8px 0 0; font: italic 400 23px/1.3 var(--texto); color: var(--suave); }
   .subtitulo .evento { margin: 8px 0 0; font: 600 21px var(--texto); color: var(--oro); }
-  .fin { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 28px 40px; min-width: 520px; text-align: center; }
+  .subtitulo .pregunta { margin:8px 0 0; padding-bottom:10px; border-bottom:1px solid var(--borde); font:600 20px/1.35 var(--texto); color:var(--hueso); }
+  .subtitulo .pregunta b { color:var(--oro); font:800 14px var(--titulos); letter-spacing:.1em; text-transform:uppercase; }
+  .fin { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 30px 38px; width: min(1120px, calc(100% - 120px)); text-align: center; }
   .fin h2 { margin: 0 0 12px; font: 800 52px var(--titulos); letter-spacing: .08em; text-transform: uppercase; color: var(--oro); }
+  .fin .fin-etiqueta { font:800 14px var(--titulos); letter-spacing:.14em; text-transform:uppercase; color:var(--suave); }
+  .fin .fin-ganador { margin:2px 0 22px; font:800 70px/.95 var(--titulos); text-transform:uppercase; color:var(--oro); }
   .fin ol { list-style: none; margin: 0; padding: 0; text-align: left; }
-  .fin li { display: flex; justify-content: space-between; gap: 40px; padding: 8px 0; border-top: 1px solid var(--borde); font: 700 30px var(--texto); }
+  .fin li { display:grid; grid-template-columns:55px 1fr repeat(4,minmax(90px,auto)); align-items:center; gap:18px; padding:14px 8px; border-top:1px solid var(--borde); font:700 25px var(--texto); }
   .fin li i { font-style: normal; color: var(--c); }
+  .fin li strong { font:800 31px var(--titulos); color:var(--hueso); }
+  .fin li span small { display:block; font:600 10px var(--texto); letter-spacing:.08em; text-transform:uppercase; color:var(--suave); }
   .aviso-ia { position: absolute; font: 600 16px var(--texto); color: var(--aviso); background: rgba(16,16,20,.7); padding: 4px 12px; border-radius: 999px; }
   .espera { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 20px 34px; font: 800 36px var(--titulos); letter-spacing: .1em; text-transform: uppercase; }
+  .portada-v { position:absolute; inset:0; padding:58px 70px; background:radial-gradient(circle at 50% 34%,rgba(37,38,55,.98),rgba(16,16,20,.99) 58%,#08090d); }
+  .portada-cab { display:flex; justify-content:space-between; align-items:center; font:800 21px var(--titulos); letter-spacing:.14em; text-transform:uppercase; color:var(--oro); }
+  .portada-cab small { color:var(--suave); font:600 15px var(--texto); letter-spacing:0; text-transform:none; }
+  .portada-titulo { margin:110px auto 42px; text-align:center; font:800 92px/.88 var(--titulos); text-transform:uppercase; }
+  .portada-titulo b { display:block; color:var(--oro); }
+  .portada-reinos { display:grid; grid-template-columns:1fr 1fr; gap:110px; }
+  .portada-reino { position:relative; min-height:260px; padding:30px 34px 28px 46px; border-left:12px solid var(--c); }
+  .portada-reino h3 { margin:0 0 18px; font:800 42px var(--titulos); text-transform:uppercase; }
+  .portada-reino .etiqueta { color:var(--oro); font:800 14px var(--titulos); letter-spacing:.14em; text-transform:uppercase; }
+  .portada-reino .seleccion { display:inline-block; margin:0 7px 9px 0; padding:7px 11px; border:1px solid var(--borde); border-radius:9px; background:rgba(16,16,20,.7); font-size:15px; }
+  .portada-pie { position:absolute; left:50%; bottom:60px; transform:translateX(-50%); font:800 22px var(--titulos); letter-spacing:.1em; text-transform:uppercase; }
+  .portada-pie b { display:inline-block; margin-right:14px; padding:9px 17px; border:1px solid #4a4a57; border-bottom-width:4px; border-radius:9px; color:var(--oro); }
+  .inicio-v { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:660px; padding:28px 38px; text-align:center; }
+  .inicio-v h2 { margin:0; color:var(--oro); font:800 58px var(--titulos); text-transform:uppercase; }
+  .inicio-v p { margin:8px 0 0; color:var(--hueso); font:600 21px var(--texto); }
+  .inicio-v small { display:block; margin-top:15px; color:var(--suave); }
+  .modo-pausa .facciones { gap:18px; }
+  .f16x9.modo-pausa .facciones { left:40px; right:40px; top:172px; flex-direction:row; }
+  .f16x9.modo-pausa .faccion { flex:1; max-width:none; min-height:0; padding:22px 25px; }
+  .f16x9.modo-pausa .subtitulo { width:auto; left:40px; right:40px; transform:none; }
   [hidden] { display: none !important; }
 
   /* ---- 16:9 (1920 x 1080) ---- */
-  .f16x9 .marca-v { left: 40px; top: 32px; }
-  .f16x9 .turno { right: 40px; top: 32px; }
+  .f16x9 .marca-v { left: 50%; top: 32px; transform: translateX(-50%); }
+  .f16x9 .turno { left: 40px; top: 32px; }
   .f16x9 .facciones { left: 40px; top: 130px; flex-direction: column; }
   .f16x9 .subtitulo { left: 50%; bottom: 56px; transform: translateX(-50%); width: 1180px; }
   .f16x9 .aviso-ia { right: 40px; bottom: 20px; }
 
   /* ---- 9:16 (1080 x 1920): evita la franja superior (~210 px) y la inferior (~430 px) que tapan las redes ---- */
   .f9x16 .marca-v { left: 50%; top: 210px; transform: translateX(-50%); font-size: 30px; white-space: nowrap; }
-  .f9x16 .turno { right: 40px; top: 290px; font-size: 30px; }
+  .f9x16 .turno { left: 40px; top: 290px; font-size: 30px; }
   .f9x16 .facciones { left: 40px; top: 290px; flex-direction: column; gap: 10px; }
   .f9x16 .faccion { min-width: 0; width: 330px; padding: 8px 14px; }
   .f9x16 .faccion h3 { font-size: 26px; }
@@ -64,10 +95,34 @@
   .f9x16 .subtitulo .texto { font-size: 38px; }
   .f9x16 .aviso-ia { left: 50%; transform: translateX(-50%); bottom: 400px; }
   .f9x16 .fin { min-width: 0; width: 900px; }
+  .f9x16 .fin { top:47%; padding:28px; }
+  .f9x16 .fin .fin-ganador { font-size:62px; }
+  .f9x16 .fin li { grid-template-columns:42px 1fr repeat(2,minmax(100px,auto)); }
+  .f9x16 .fin li .fin-secundaria { display:none; }
+  .f9x16 .portada-v { padding:220px 44px 450px; }
+  .f9x16 .portada-titulo { margin:105px auto 55px; font-size:78px; }
+  .f9x16 .portada-reinos { grid-template-columns:1fr; gap:22px; }
+  .f9x16 .portada-reino { min-height:250px; }
+  .f9x16 .portada-pie { bottom:460px; white-space:nowrap; }
+  .f9x16 .inicio-v { top:46%; width:900px; }
+  .f9x16.modo-pausa .turno { top:300px; }
+  .f9x16.modo-pausa .facciones { left:40px; right:40px; top:452px; }
+  .f9x16.modo-pausa .faccion { width:auto; min-height:0; padding:18px 20px; }
+  .f9x16.modo-pausa .faccion .metricas-pausa { margin:12px 0; }
+  .f9x16.modo-pausa .faccion .metrica { padding:8px 6px; }
+  .f9x16.modo-pausa .faccion .metrica strong { font-size:24px; }
+  .f9x16.modo-pausa .subtitulo { bottom:455px; padding:18px 24px; }
+  .f9x16.modo-pausa .subtitulo .pregunta { font-size:18px; line-height:1.3; }
+  .f9x16.modo-pausa .subtitulo .pregunta b { font-size:13px; }
+  .f9x16.modo-pausa .subtitulo .quien { font-size:21px; }
+  .f9x16.modo-pausa .subtitulo .texto { font-size:30px; line-height:1.12; }
+  .f9x16.modo-pausa .subtitulo .razon { font-size:20px; line-height:1.25; }
 </style>
 </head>
 <body>
 <div id="escena" class="f16x9">
+  <div id="portada" class="portada-v" hidden><div class="portada-cab"><span>Enfrentando a las IAs · WorldBox</span><small>Era de civilizaciones</small></div><div class="portada-titulo">Dos IAs.<b>Un mundo dividido.</b></div><div id="portadaReinos" class="portada-reinos"></div><div class="portada-pie"><b>ENTER</b> para presentar el mundo</div></div>
+  <div id="inicio" class="inicio-v caja" hidden><h2>Año 1</h2><p>El mundo está cargado y pausado.</p><small>Pulsa Enter cuando quieras comenzar.</small></div>
   <div id="marca" class="marca-v caja"><span>Enfrentando a las <b>IAs</b></span><span style="color:var(--suave)">·</span><span>WorldBox</span></div>
   <div id="turno" class="turno caja"></div>
   <div id="facciones" class="facciones"></div>
@@ -114,9 +169,30 @@ const DEMO_ERA = { version: 1, formato: 'era', fase: 'decidio', turno: 150, turn
 let memoria = null;
 function dibujar(e) {
   const hay = e && e.version === 1;
+  const esPortada = hay && e.formato === 'era' && e.fase === 'portada';
+  const esInicio = hay && e.formato === 'era' && e.fase === 'inicio';
+  const esFin = hay && e.fase === 'fin';
+  const esPausa = hay && e.formato === 'era' && ['pensando','decidio','aplicando'].includes(e.fase);
+  escena.className = 'f' + formato + (esPausa ? ' modo-pausa' : '');
+  $('portada').hidden = !esPortada; $('inicio').hidden = !esInicio;
   $('espera').hidden = !!hay;
-  $('marca').hidden = $('turno').hidden = $('facciones').hidden = !hay;
+  $('marca').hidden = !hay || esPortada;
+  $('turno').hidden = !hay || esPortada || esFin;
+  // En la era las estadísticas viven permanentemente dentro de WorldBox. La capa conserva portada, conversación y resultado.
+  $('facciones').hidden = !hay || esPortada || esFin || e.formato === 'era';
   if (!hay) { $('subtitulo').hidden = true; $('fin').hidden = true; return; }
+
+  if (esPortada) {
+    const pr = $('portadaReinos'); pr.replaceChildren();
+    for (const f of e.facciones ?? []) {
+      const c = nodo('article','portada-reino caja'); c.style.setProperty('--c',colorSeguro(f.color));
+      c.append(nodo('div','etiqueta','Civilización'),nodo('h3','',String(f.nombre ?? 'Reino')));
+      const el=f.elegido??{}; for(const x of [el.raza,el.bioma,el.mineral].filter(Boolean)) c.append(nodo('span','seleccion',String(x)));
+      if(Array.isArray(el.rasgos)&&el.rasgos.length)c.append(nodo('p','rasgos',el.rasgos.map(r=>r.nombre).join(' · ')));
+      pr.append(c);
+    }
+    $('subtitulo').hidden=true; $('fin').hidden=true; return;
+  }
 
   const t = $('turno'); t.replaceChildren();
   if (e.formato === 'era') {
@@ -130,12 +206,16 @@ function dibujar(e) {
     c.style.setProperty('--c', colorSeguro(f.color));
     c.append(nodo('h3', '', String(f.nombre ?? '')));
     if (f.reino) c.append(nodo('div', 'reino', 'Reino: ' + String(f.reino))); // E10: el mismo nombre y color que lleva el reino en el juego
-    const d = nodo('div', 'datos');
-    const filaDatos = e.formato === 'era' ? [['pob.', f.poblacion], ['ciud.', f.ciudades], ['terr.', f.territorio], ['ejér.', f.ejercito], ['pts', Math.round((Number(f.puntos) || 0) * 10) / 10]] : [['pob.', f.poblacion], ['ciud.', f.ciudades], ['terr.', f.territorio], ['pts', Math.round((Number(f.puntos) || 0) * 10) / 10]];
-    for (const [rot, val] of filaDatos) { const s = nodo('div', '', String(val ?? '–') + ' '); s.append(nodo('span', '', rot)); d.append(s); }
+    const d = nodo('div', esPausa ? 'metricas-pausa' : 'datos');
+    const filaDatos = esPausa ? [['Población', f.poblacion], ['Ejército', f.ejercito], ['Ciudades', f.ciudades], ['Edificios', f.edificios], ['Zonas', f.territorio]] : e.formato === 'era' ? [['pob.', f.poblacion], ['ciud.', f.ciudades], ['terr.', f.territorio], ['ejér.', f.ejercito], ['pts', Math.round((Number(f.puntos) || 0) * 10) / 10]] : [['pob.', f.poblacion], ['ciud.', f.ciudades], ['terr.', f.territorio], ['pts', Math.round((Number(f.puntos) || 0) * 10) / 10]];
+    for (const [rot, val] of filaDatos) {
+      if (esPausa) { const m=nodo('div','metrica'); m.append(nodo('strong','',String(val ?? '–')),nodo('span','',rot)); d.append(m); }
+      else { const s = nodo('div', '', String(val ?? '–') + ' '); s.append(nodo('span', '', rot)); d.append(s); }
+    }
     c.append(d);
     if (e.formato === 'era' && f.elegido) {
       const el = f.elegido, partes = [el.raza, el.mineral, el.bioma ? 'bioma ' + el.bioma.toLowerCase() : 'sin bioma'].filter(Boolean);
+      if (esPausa) c.append(nodo('div','elecciones-titulo','Elecciones acumuladas'));
       c.append(nodo('div', 'elegido', partes.join(' · ')));
       if (Array.isArray(el.rasgos) && el.rasgos.length) c.append(nodo('div', 'rasgos', el.rasgos.map((r) => String(r.nombre ?? '')).join(' · ')));
     }
@@ -150,9 +230,13 @@ function dibujar(e) {
   if (e.decision) memoria = { dec: e.decision, activo: e.activo };
   const dec = e.decision ?? memoria?.dec ?? null;
   const caras = e.facciones ?? [];
+  // El borrador ya se explica en la portada y en las selecciones iniciales.
+  // La conversación en pantalla empieza con las intervenciones de desarrollo y guerra.
+  const permiteConversacion = e.formato !== 'era' || ['desarrollo', 'guerra'].includes(e.fase_era);
+  if (!permiteConversacion) memoria = null;
   // `decision.participante` trae el NOMBRE del modelo; `activo` trae el id.
   const activa = caras.find((f) => f.id === e.activo) ?? caras.find((f) => f.nombre === dec?.participante) ?? caras.find((f) => f.id === memoria?.activo);
-  if (e.fase === 'fin') { sub.hidden = true; }
+  if (!permiteConversacion || e.fase === 'fin') { sub.hidden = true; }
   else if (e.fase === 'pensando' && !activa && Array.isArray(e.pensando) && e.pensando.length) {
     sub.hidden = false; sub.replaceChildren(); sub.style.setProperty('--c', '#E8C468');
     sub.append(nodo('span', 'quien', String(e.etapa ?? 'Decisión')), nodo('p', 'texto', 'Las dos IAs eligen a la vez, sin ver al rival…'));
@@ -163,6 +247,11 @@ function dibujar(e) {
     if (e.ultimo_evento) sub.append(nodo('p', 'evento', e.ultimo_evento));
   } else if (dec && activa) {
     sub.hidden = false; sub.replaceChildren(); sub.style.setProperty('--c', colorSeguro(activa.color));
+    if (esPausa) {
+      const rival=caras.find((f)=>f.id!==activa.id && f.vivo!==false);
+      const balance=rival ? (Number(activa.poblacion)>=Number(rival.poblacion) ? 'Vas por delante' : 'Vas por detrás') : 'La partida está en pausa';
+      const pregunta=nodo('p','pregunta'); pregunta.append(nodo('b','',`Tú a ${activa.nombre}: `),document.createTextNode(`${balance} en población. Con estas estadísticas, ¿cómo quieres orientar tu siguiente etapa?`)); sub.append(pregunta);
+    }
     sub.append(nodo('span', 'quien', activa.nombre), nodo('p', 'texto', String(dec.texto ?? '')));
     if (dec.razon) sub.append(nodo('p', 'razon', '«' + String(dec.razon) + '»'));
     // El evento solo se muestra si aporta algo distinto de la propia decision (p. ej. una eliminacion).
@@ -172,12 +261,15 @@ function dibujar(e) {
 
   const fin = $('fin');
   if (e.fase === 'fin' && Array.isArray(e.ranking)) {
-    fin.hidden = false; fin.replaceChildren(); fin.append(nodo('h2', '', 'Resultado'));
+    fin.hidden = false; fin.replaceChildren();
+    fin.append(nodo('div','fin-etiqueta','Resultado final'),nodo('h2','','La era ha terminado'),nodo('div','fin-ganador',e.ganador ? String((e.facciones??[]).find(f=>f.id===e.ganador)?.nombre ?? 'Ganador') : 'Empate'));
     const ol = nodo('ol');
     for (const r of e.ranking) {
       const li = nodo('li'); li.style.setProperty('--c', colorSeguro(r.color));
-      const izq = nodo('span'); izq.append(document.createTextNode(`${entero(r.puesto)}. `), nodo('i', '', String(r.nombre ?? '')));
-      li.append(izq, nodo('span', '', `${Math.round((Number(r.puntos) || 0) * 10) / 10} pts`)); ol.append(li);
+      const f=(e.facciones??[]).find(x=>x.id===r.id)??r;
+      const nombre=nodo('span'); nombre.append(nodo('i','',String(r.nombre??'')),nodo('small','',r.vivo===false?'Civilización eliminada':'Civilización superviviente'));
+      const dato=(valor,rot,clase='')=>{const s=nodo('span',clase);s.append(nodo('strong','',String(valor??'–')),nodo('small','',rot));return s;};
+      li.append(nodo('strong','',String(entero(r.puesto))),nombre,dato(Math.round((Number(r.puntos)||0)*10)/10,'puntos'),dato(f.poblacion,'población'),dato(f.ejercito,'ejército','fin-secundaria'),dato(f.territorio,'zonas','fin-secundaria')); ol.append(li);
     }
     fin.append(ol);
   } else fin.hidden = true;
@@ -186,6 +278,10 @@ function dibujar(e) {
 async function leer() {
   if (q.get('demo') === '1') { dibujar(DEMO); return; }
   if (q.get('demo') === 'era') { dibujar(DEMO_ERA); return; }
+  if (q.get('demo') === 'portada') { dibujar({ ...DEMO_ERA, fase: 'portada', etapa: 'Selecciones iniciales', decision: null }); return; }
+  if (q.get('demo') === 'inicio') { dibujar({ ...DEMO_ERA, fase: 'inicio', etapa: 'Año 1 · mundo pausado', anio: 1, decision: null }); return; }
+  if (q.get('demo') === 'guerra') { dibujar({ ...DEMO_ERA, fase: 'decidio', fase_era: 'guerra', etapa: 'Guerra · intervención 1 de 2', anio: 501, muro:{puesto:false}, guerra:true, velocidad:'x5' }); return; }
+  if (q.get('demo') === 'fin') { dibujar({ ...DEMO_ERA, fase:'fin', fase_era:'fin', etapa:'Fin', anio:650, activo:null, decision:null, ganador:'f1', ranking:[{...DEMO_ERA.facciones[0],puesto:1,puntos:58.7},{...DEMO_ERA.facciones[1],puesto:2,puntos:41.3}] }); return; }
   try {
     const r = await fetch('data/vivo/worldbox.json?t=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) throw new Error(String(r.status));

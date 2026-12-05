@@ -10,7 +10,7 @@ import { evaluarTexto } from './verificar.js';
 // asistido, se las piden al usuario en el momento (con el estado observado) y esperan su Enter. El orquestador no sabe la diferencia: usa
 // `participante.decidir(ctx)` como con un bot, así que la validación, la corrección única, la jugada por defecto y el log son los de siempre.
 
-export const ENVOLTURA_MANUAL_VERSION = 'manual-1.0';
+export const ENVOLTURA_MANUAL_VERSION = 'manual-1.1';
 export const RECORDATORIO_FORMATO = 'Responde SOLO con el objeto JSON del formato indicado en el texto de sistema (sin Markdown y sin texto fuera del JSON).';
 const RESPUESTA_ESPERAR = JSON.stringify({ actions: [{ action: 'esperar', parameters: {} }], reasoning_summary: '' });
 

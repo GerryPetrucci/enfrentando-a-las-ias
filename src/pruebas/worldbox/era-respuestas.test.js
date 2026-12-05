@@ -10,11 +10,11 @@ import { correrEra } from '../../worldbox/era/orquestador-era.js';
 import { crearAdaptadorEraSimulado } from '../../worldbox/era/adaptador-era-simulado.js';
 import { crearBotEra } from '../../worldbox/era/bots-era.js';
 import { auditarEra } from '../../worldbox/era/auditar-era.js';
-import { partidaDesdeCli } from '../../worldbox/era/correr-era.js';
+import { partidaDesdeCli, plazosPuenteEra } from '../../worldbox/era/correr-era.js';
 import { cargarAlmacen } from '../../worldbox/era/respuestas/almacen.js';
 import { evaluarTexto, verificarRespuestas, informeTexto } from '../../worldbox/era/respuestas/verificar.js';
 import { validarEtapa, validarIntervencion } from '../../worldbox/era/respuestas/validar-respuesta.js';
-import { generarPrompts } from '../../worldbox/era/respuestas/prompts.js';
+import { generarPrompts, mensajeBorradorCompleto } from '../../worldbox/era/respuestas/prompts.js';
 import { hash } from '../../worldbox/util.js';
 import { construirSistemaEra } from '../../worldbox/era/prompt-era.js';
 import { resolverPartida } from '../../worldbox/era/reglas-era.js';
@@ -25,6 +25,21 @@ const EJEMPLO = fileURLToPath(new URL('../../../docs/ejemplos/era/respuestas-eje
 const EJEMPLO_ERROR = fileURLToPath(new URL('../../../docs/ejemplos/era/respuestas-ejemplo-con-error', import.meta.url));
 const CORTA = ['--anio-muro=60', '--anio-limite=90', '--intervenciones=20,35,50', '--intervenciones-guerra=1,3', '--anios-espera-rasgos=5'];
 const BASE = ['--formato=era', '--adaptador=simulado', '--partidas=1', '--semilla=7', ...CORTA];
+
+test('prompt manual: ejemplo JSON completo validado y escenario real huge, sin omisiones ambiguas', () => {
+  const p = partidaDesdeCli({ tamano: 'huge', plantilla: 'pancake', 'ancho-muro': '16', 'cantidad-minerales': '14', 'velocidad-desarrollo': 'x1', 'velocidad-guerra': 'x1' });
+  const sistema = construirSistemaEra(p);
+  assert.deepEqual(plazosPuenteEra(p), { httpMs: 210000, avanceMs: 421000 });
+  assert.deepEqual(plazosPuenteEra(p, '240000'), { httpMs: 240000, avanceMs: 481000 });
+  assert.match(sistema, /384 por 384/);
+  assert.doesNotMatch(sistema, /192 por 192/);
+  assert.match(sistema, /plantilla pancake; velocidad del desarrollo x1 y de la guerra x1/);
+  const mensaje = mensajeBorradorCompleto(p);
+  const ejemplo = JSON.parse(mensaje.slice(mensaje.indexOf('{\n  "etapa1"'), mensaje.indexOf('\n\nCONTRATO DE ESTA RESPUESTA')));
+  for (const e of [1, 2, 3]) assert.equal(evaluarTexto(`etapa${e}`, JSON.stringify(ejemplo[`etapa${e}`])).validacion.ok, true);
+  assert.match(mensaje, /NO significa borrar la clave/);
+  assert.match(mensaje, /No respondas todavía a las intervenciones/);
+});
 const CORTA_P = { anioMuro: 60, anioLimite: 90, aniosBorrador: 5, intervencionesDesarrollo: [20, 35, 50], intervencionesGuerra: [1, 3], aniosEsperaRasgos: 5 };
 async function conCarpeta(fn) { const c = await mkdtemp(join(tmpdir(), 'worldbox-era-resp-')); try { await fn(c); } finally { await rm(c, { recursive: true, force: true }); } }
 const jugar = (extra, deps = {}) => main([...BASE, ...extra], { avisar: () => {}, ...deps });
@@ -126,7 +141,7 @@ test('partida con respuestas guardadas: evidencia v1, resumen público sin datos
     assert.deepEqual((await auditarEra(r1.carpeta)), { ok: true, problemas: [], eventos: e1.length });
     const conv = await leerJson(join(r1.carpeta, 'conversacion.json'));
     assert.equal(conv.version, 1); assert.equal(conv.tipo, 'conversacion-era'); assert.equal(conv.ejemplo, true); assert.equal(conv.origen, 'chat-manual');
-    assert.equal(conv.versiones.rules_version, 'era-1.0'); assert.equal(conv.versiones.envoltura_manual, 'manual-1.0'); assert.equal(conv.versiones.sistema_hash, hash(construirSistemaEra(resolverPartida(CORTA_P))));
+    assert.equal(conv.versiones.rules_version, 'era-1.4'); assert.equal(conv.versiones.prompt_version, 'era-1.5'); assert.equal(conv.versiones.envoltura_manual, 'manual-1.1'); assert.equal(conv.versiones.sistema_hash, hash(construirSistemaEra(resolverPartida(CORTA_P))));
     assert.deepEqual(conv.participantes.map(p => [p.id, p.letra, p.modelo, p.canal, p.declarado_por]), [['f1', 'A', 'anthropic/claude-sonnet-5.5', 'chat', 'usuario'], ['f2', 'B', 'openai/gpt-6.1-sol', 'chat', 'usuario']]);
     assert.equal(conv.llamadas.length, 16); assert.equal(conv.escenario.resumen.anio_muro, 60); assert.equal(conv.escenario.resumen.plantilla, 'continent');
     const l = conv.llamadas.find(x => x.participante === 'f2' && x.clave === 'etapa2');
@@ -250,8 +265,8 @@ test('modo asistido: una respuesta inválida pide la corrección (con el error e
 test('generador de prompts: el texto de sistema coincide con el del motor, el manifiesto lleva hashes y la partida avisa si no coincide', async () => {
   const p = resolverPartida(), { archivos, manifiesto } = generarPrompts({ partida: p });
   assert.equal(archivos['sistema.txt'], construirSistemaEra(p)); assert.equal(manifiesto.sistema_hash, hash(construirSistemaEra(p)));
-  assert.ok(archivos['1-borrador-completo.txt'].startsWith(archivos['sistema.txt'])); assert.match(archivos['1-borrador-completo.txt'], /BORRADOR COMPLETO \(envoltura manual-1\.0\)/);
-  assert.match(archivos['1-borrador-completo.txt'], /"etapa1":\{"actions"/); assert.match(archivos['1-borrador-completo.txt'], /"tipo":"etapa3"/);
+  assert.ok(archivos['1-borrador-completo.txt'].startsWith(archivos['sistema.txt'])); assert.match(archivos['1-borrador-completo.txt'], /BORRADOR COMPLETO \(envoltura manual-1\.1\)/);
+  assert.match(archivos['1-borrador-completo.txt'], /"etapa1":\s*\{\s*"actions"/); assert.match(archivos['1-borrador-completo.txt'], /"tipo":"etapa3"/);
   assert.ok(manifiesto.archivos['sistema.txt'].tokens_estimados > 9000 && manifiesto.archivos['sistema.txt'].tokens_estimados < 14000);
   await conCarpeta(async c => {
     const salidas = [];
@@ -267,7 +282,7 @@ test('generador de prompts: el texto de sistema coincide con el del motor, el ma
     await jugar([`--respuestas=${mis}`, `--salida=${join(c, 's')}`], { avisar: t => avisos.push(t) });
     assert.ok(avisos.join('\n').includes('NO es el de esta partida'), 'la partida corta (muro 60) no usa el texto de sistema del manifiesto por omisión');
     const conv = await leerJson(join(c, 's', (await readdir(join(c, 's')))[0], 'conversacion.json'));
-    assert.equal(conv.manifiesto_prompts.coincide_con_la_partida, false); assert.equal(conv.manifiesto_prompts.envoltura, 'manual-1.0');
+    assert.equal(conv.manifiesto_prompts.coincide_con_la_partida, false); assert.equal(conv.manifiesto_prompts.envoltura, 'manual-1.1');
   });
 });
 
@@ -290,8 +305,8 @@ test('escenario por CLI: tamaño, plantilla y mapa guardado llegan al puente; va
   const sim = crearAdaptadorEraSimulado(), pedidos = [];
   const envuelto = { ...sim, era: sim.era, reiniciarEscenario: async d => { pedidos.push(d); return sim.reiniciarEscenario(d); } };
   const participantes = ['bot-era-militar', 'bot-era-economico'].map((m, i) => ({ id: `f${i + 1}`, modelo: m, decidir: crearBotEra(m, 1 + i) }));
-  await correrEra({ adaptador: envuelto, participantes, semilla: 7, partida: { ...CORTA_P, tamanoMapa: 320, plantilla: 'pancake', mapaGuardado: 'slot3', muroAncho: 8 } });
-  assert.equal(pedidos[0].tamano_mapa, 320); assert.equal(pedidos[0].opciones.plantilla, 'pancake'); assert.equal(pedidos[0].opciones.mapa, 'slot3'); assert.deepEqual(pedidos[0].opciones.era.muro, { ancho: 8 });
+  await correrEra({ adaptador: envuelto, participantes, semilla: 7, partida: { ...CORTA_P, tamanoMapa: 320, plantilla: 'pancake', mapaGuardado: 'slot3', muroAncho: 16 } });
+  assert.equal(pedidos[0].tamano_mapa, 320); assert.equal(pedidos[0].opciones.plantilla, 'pancake'); assert.equal(pedidos[0].opciones.mapa, 'slot3'); assert.deepEqual(pedidos[0].opciones.era.muro, { ancho: 16 });
   const sinMapa = [];
   await correrEra({ adaptador: { ...sim, era: sim.era, reiniciarEscenario: async d => { sinMapa.push(d); return sim.reiniciarEscenario(d); } }, participantes, semilla: 7, partida: CORTA_P });
   assert.ok(!('mapa' in sinMapa[0].opciones));
@@ -304,7 +319,8 @@ test('presentación: --sin-camara no mueve la cámara, --interfaz-visible no la 
     const avisar = t => { avisos.push(t); if (/Pulsa Enter/.test(t)) setImmediate(() => entrada.write('\n')); };
     const r = (await jugar([...base, '--manual', '--sin-camara', '--interfaz-visible', `--salida=${join(c, 's')}`], { entrada, avisar, dormir: async () => {} }))[0];
     assert.equal(r.completo, true);
-    assert.equal(avisos.filter(t => /Pulsa Enter/.test(t)).length, 17, '16 decisiones y la caída del muro');
+    assert.equal(avisos.filter(t => /Pulsa Enter/.test(t)).length, 19, 'portada, inicio, 16 decisiones y caída del muro');
+    assert.ok(avisos.some(t => /PORTADA: Portada inicial/.test(t)) && avisos.some(t => /AÑO 1 PAUSADO: Iniciar el avance/.test(t)));
     assert.ok(avisos.some(t => /Llamada 1 de 8, año 1 - .*Elige/.test(t)) && avisos.some(t => /Cae el muro/.test(t)));
     // Con una cámara e interfaz espía: --sin-camara y --interfaz-visible no producen llamadas; sin ellas sí.
     const espiar = async presentacion => {
@@ -335,7 +351,7 @@ test('herramienta «solo mirar el mapa»: crea el mundo con los parámetros, lee
   assert.equal(pedidos.at(-1), 'cerrado'); assert.ok(salidas.some(t => /Avanzados 3 años/.test(t)));
   const con = []; const sim2 = crearAdaptadorEraSimulado();
   await mundo(['--sin-esperar'], { salida: () => {}, adaptador: { ...sim2, era: sim2.era, reiniciarEscenario: async d => { con.push(d); return sim2.reiniciarEscenario(d); } } });
-  assert.deepEqual(con[0].opciones.era.muro, { ancho: 4 });
+  assert.deepEqual(con[0].opciones.era.muro, { ancho: 2 });
 });
 
 test('muro de ancho 0 (sin muro): la partida se juega y la caída del muro solo declara la guerra', async () => {

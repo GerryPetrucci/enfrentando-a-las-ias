@@ -5,7 +5,7 @@
 //
 //   node herramientas/worldbox-era-verificar.mjs --respuestas=mis-respuestas
 //   node herramientas/worldbox-era-verificar.mjs --respuestas=data/era/partidas/<id>/conversacion.json     (repetir una partida)
-//   Opcional: --json (salida para máquina), --intervenciones=150,300,450 --intervenciones-guerra=1,3 (si cambiaste el calendario)
+//   Opcional: --json (salida para máquina), --intervenciones=50,150,250 --intervenciones-guerra=1,3 (omisión; solo si cambiaste el calendario)
 // Sale con código 1 si hay respuestas inválidas o que faltan. No usa el juego, ni API, ni el token.
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';

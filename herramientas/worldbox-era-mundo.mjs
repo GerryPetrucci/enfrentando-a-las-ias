@@ -14,7 +14,7 @@ import { createInterface } from 'node:readline';
 import { crearAdaptadorHttp } from '../src/worldbox/adaptador-http.js';
 import { crearAdaptadorEraSimulado } from '../src/worldbox/era/adaptador-era-simulado.js';
 import { partidaDesdeCli } from '../src/worldbox/era/correr-era.js';
-import { validarPartida, opcionesControlEra } from '../src/worldbox/era/reglas-era.js';
+import { idJuegoRaza, validarPartida, opcionesControlEra } from '../src/worldbox/era/reglas-era.js';
 import { cargarAlmacen, accesoRespuestas } from '../src/worldbox/era/respuestas/almacen.js';
 import { evaluarTexto } from '../src/worldbox/era/respuestas/verificar.js';
 import { leerArgumentos } from './worldbox-era-verificar.mjs';
@@ -51,7 +51,7 @@ export async function main(args = process.argv.slice(2), { salida = t => console
   salida(`Creando el mundo: tamaño ${partida.tamanoMapa}, plantilla ${partida.plantilla ?? 'continent (por omisión)'}${partida.mapaGuardado ? `, mapa guardado ${partida.mapaGuardado}` : ''}, muro ${partida.muroAncho > 0 ? `${partida.muroAncho} casillas` : 'ninguno'}, minerales ${partida.cantidadMinerales} por lado, velocidad ${partida.velocidadDesarrollo}...`);
   const t0 = Date.now();
   let r, intentos = 0, ultimo;
-  while (!r && intentos < partida.intentosMundo) { intentos++; try { r = await adaptador.reiniciarEscenario({ semilla: Number(o.semilla ?? 1), tamano_mapa: partida.tamanoMapa, facciones: ids.map(id => ({ id, especie: eleccion[id].raza })), opciones }); } catch (e) { ultimo = e; if (e.codigo !== 'error_interno') throw e; } }
+  while (!r && intentos < partida.intentosMundo) { intentos++; try { r = await adaptador.reiniciarEscenario({ semilla: Number(o.semilla ?? 1), tamano_mapa: partida.tamanoMapa, facciones: ids.map(id => ({ id, especie: o.adaptador === 'http' ? idJuegoRaza(eleccion[id].raza) : eleccion[id].raza })), opciones }); } catch (e) { ultimo = e; if (e.codigo !== 'error_interno') throw e; } }
   if (!r) throw ultimo;
   const generacionMs = Date.now() - t0;
   const resumen = { generacion_ms: generacionMs, intentos, mundo: r.mundo ?? null, hash_mundo: r.hash_mundo, era: r.era ?? null, calidad_sitio: Object.fromEntries((r.facciones ?? []).filter(f => f.calidad_sitio !== undefined).map(f => [f.id, f.calidad_sitio])) };

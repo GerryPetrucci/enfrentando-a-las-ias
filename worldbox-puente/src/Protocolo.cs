@@ -546,9 +546,9 @@ namespace PuenteWorldBox
             if (c.TryGetValue("modo", out v) && v != null)
             {
                 modo = v as string;
-                if (modo != "juego" && modo != "limpio") throw Campos.Invalido("'modo' debe ser \"juego\" o \"limpio\".");
+                if (modo != "juego" && modo != "limpio" && modo != "mapa") throw Campos.Invalido("'modo' debe ser \"juego\", \"limpio\" o \"mapa\" (centra el tablero completo, sin faccion).");
             }
-            if (!liberar && faccion == null) throw Campos.Invalido("Falta 'faccion' (o use liberar:true).");
+            if (!liberar && faccion == null && modo != "mapa") throw Campos.Invalido("Falta 'faccion' (o use liberar:true).");
             IMundo m = ExigirMundo();
             IPresentacion pres = m as IPresentacion;
             if (pres == null || !pres.CamaraVerificada) throw new ErrorPuente(Codigos.NoSoportado, "El mundo no controla la camara.");
@@ -679,6 +679,7 @@ namespace PuenteWorldBox
             int ancho = 0;
             object v;
             if (c.TryGetValue("ancho", out v) && v != null) ancho = (int)Campos.Entero(c, "ancho", 2, 16);
+            if (ancho != 0 && ancho != 2 && ancho != 16) throw Campos.Invalido("'ancho' debe ser 2 (muro delgado) o 16.");
             IMundo m;
             ExigirEra(out m);
             RespuestaHttp previa = Repetida("era_muro", id, s.Cuerpo);

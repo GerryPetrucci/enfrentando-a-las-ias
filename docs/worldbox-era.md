@@ -1,6 +1,6 @@
-# Formato «era» sobre el WorldBox real — `era-1.0`
+# Formato «era» sobre el WorldBox real — `era-1.4`
 
-Versión de reglas: **`rules_version = era-1.0`**. Versión del texto que reciben los modelos: **`prompt_version = era-1.0`**. Es un reglamento
+Versión de reglas: **`rules_version = era-1.4`**. Versión del texto que reciben los modelos: **`prompt_version = era-1.5`**. Es un reglamento
 NUEVO, hermano de `auge-real-1.1.0` ([`worldbox-reglas.md`](worldbox-reglas.md)), que sigue funcionando sin cambios. Dos modelos arman una
 civilización por etapas, a ciegas y a la vez, y luego dejan que el juego corra 500 años en un mapa simétrico separado por un muro; al caer el
 muro el motor declara la guerra. Gana la última civilización viva o, tras 150 años de guerra, la de más puntos. Cada llamada a un modelo es una
@@ -24,7 +24,7 @@ una partida anterior a E5 (solo hubo ensayos con bots) **no es comparable**. A p
 |---|---|---|
 | Civilizaciones | 2, ids `f1` y `f2` (solo en el log y el motor; el modelo nunca los ve como asientos) | decisión |
 | Mapa | `small` 192×192, plantilla `continent`, **simétrico**: la mitad izquierda es el espejo exacto de la derecha (terreno, flora, sitio de la capital, calidad de sitio idéntica) | E2 (0 diferencias en 18 432 pares) |
-| Muro | franja de montaña de 4 casillas (ancho par 2..16) que cruza el mapa de **borde a borde**, agua y océano profundo incluidos, con un **vigilante** que devuelve a su lado a toda unidad que lo cruce (sección 1.1); **cae por código en el año 500** (`POST /v1/era/muro`); el resto del mapa queda idéntico | E1, E2, E9 |
+| Muro | línea de montaña de **2 casillas** (desde `era-1.4`; antes, 16) que cruza el mapa de **borde a borde**; las dos zonas territoriales de 8×8 que la tocan quedan sin dueño (franja neutral de 16 casillas) y el vigilante lo hace cumplir (sección 1.2). El muro ancho de 16 casillas sigue disponible (`--ancho-muro=16`), que ocupa exactamente dos columnas de zonas. El muro cruza el mapa de **borde a borde**, agua y océano profundo incluidos (con el muro de 16, el vigilante no retira las zonas legales contiguas: sección 1.1). **Cae por código en el año 500** (`POST /v1/era/muro`); el resto del mapa queda idéntico | E1, E2, E9; corrección 10-11-2026 |
 | Tiempo | 1 año = 60 s de mundo; el año es `1 + ⌊t/60⌋` | E1 |
 | Inicio | 1 ciudad y 4 habitantes por civilización | W5 |
 | Velocidad | desarrollo (años 1–499) **x40**, guerra **x5** (lenta, para que se vea; E5); configurables (`--velocidad-desarrollo`, `--velocidad-guerra`). El puente cambia la velocidad entre avances con `POST /v1/era/velocidad` (E4); sin esa capacidad, toda la partida va a la del escenario y queda anotado | E1 (x40 estable 376 años, x20 354), E3 (x40 = 1,27 s reales por año; la guerra elimina a una civilización en ~3 años de mundo en 3 de 4 corridas) |
@@ -44,6 +44,8 @@ fundador no es una derrota.
 
 ### 1.1 Muro total, vigilante y un solo reino por civilización (E9, 9-11-2026)
 
+**Corrección `era-1.1` (10-11-2026):** el muro de 6 casillas usado en la primera práctica cortaba por la mitad zonas territoriales de 8×8. WorldBox también permite que ciertos movimientos directos ignoren el bloqueo de camino de las montañas. El muro vigente mide 16 casillas y coincide con dos columnas completas de zonas; el vigilante por cuadro devuelve unidades, libera solo zonas del muro o del lado contrario y retira una ciudad únicamente si su centro llegó a fundarse allí. Las zonas inmediatamente contiguas quedan disponibles para ambos lados. Los anchos parciales 2..15 ya no son configuraciones válidas.
+
 Un jugador (huge, pancake, muro de 6, x1) vio unidades al otro lado del muro entre los años 400 y 500, y reinos subdivididos. Medido en el juego real, con bots, sin API de pago, sin rasgos
 (evidencia: `privado/worldbox/era-fase0/e9/`, informe `privado/revisiones/E9-entrega.md`):
 
@@ -52,19 +54,23 @@ Un jugador (huge, pancake, muro de 6, x1) vio unidades al otro lado del muro ent
   y entre los años 100 y 480 cruzan unas 85 unidades distintas por siglo (huge pancake: 409 en 480 años; hasta 64 al mismo tiempo del lado contrario). Todas eran humanos en tierra (ninguna voladora, ni barco, ni en agua
   salvo 2 casos); la mayoría se movió menos de 25 casillas entre dos revisiones (10 s de mundo) y se vio antes sobre su lado correcto o sobre el muro. Es decir, **cruzan andando por encima de la montaña** (probablemente
   los movimientos en línea recta hacia un objetivo, que no usan el buscador de caminos); el mecanismo exacto del juego no se aisló. No es una casilla rota ni un hueco del muro: por eso no se arregla ensanchándolo.
-* **Vigilante (activo por omisión):** mientras exista el muro, cada 0,25 s reales revisa las unidades vivas de las dos civilizaciones; la que está sobre el muro o del lado contrario se **devuelve** junto a la ciudad
-  más cercana de su civilización (`cancelAllBeh` + `spawnOn`; barcos o sin ciudad: se eliminan) y el evento `muro_vigilante` queda en la línea de tiempo con la cantidad y la causa. Cada 5 s también repara cualquier casilla
+* **Vigilante (activo por omisión):** mientras exista el muro, revisa en **cada cuadro del juego** las unidades vivas de las dos civilizaciones; la que está sobre el muro o del lado contrario se **devuelve** junto a la ciudad
+  más cercana de su civilización (`cancelAllBeh` + `spawnOn`; barcos o sin ciudad: se eliminan). También libera cualquier zona territorial que toque el muro o el lado contrario y elimina una ciudad si su centro llegó a fundarse allí. El evento `muro_vigilante` queda en la línea de tiempo con la cantidad y la causa. Cada 5 s también repara cualquier casilla
   del muro que pierda su tipo. Resultado con el mismo mapa: **sin vigilante hasta 64 unidades del lado contrario (47 al final, 409 distintas en 480 años); con vigilante, 1 como máximo en las 96 comprobaciones independientes
   (sonda cada 5 años) y 0 en las demás**. Costo: 0,5 ms por revisión (máximo 1,8 ms) en una partida de 480 años con hasta 4 000 unidades; no cambia los FPS. `observar` solo cuenta; `eliminar` las mata.
 * **Un solo reino por civilización (activo por omisión).** Las escisiones salen del propio juego: al morir un rey sin heredero de su clan real, `checkKingdomChaos` convierte cada ciudad con líder en su propio reino
   («el reino se desmorona»); otras causas son `shattered_crown` (rasgo de cultura), el hechizo `useInspire` y un colono que funda una ciudad. Apagar `world_law_rebellions` no las evita (E2, E3), y no hay ley que lo impida.
-  Por eso el puente **reúne de inmediato** (en el siguiente pulso de 0,25 s reales) todo reino derivado al reino principal de su civilización con `City.joinAnotherKingdom`; las ciudades toman el nombre, color y bandera del
+  Por eso el puente **reúne de inmediato** (en cada cuadro del juego) todo reino derivado al reino principal de su civilización con `City.joinAnotherKingdom`; las ciudades toman el nombre, color y bandera del
   principal. Sin vigilante ni reino único (`--sin-vigilante --sin-unico-reino`) la partida es la de antes: sin reino único, la civilización B de un ensayo se partió en 4 reinos en el año 294 y siguió así 186 años.
   Una ciudad capturada en la guerra no se revierte (ya pertenece, por linaje, a la civilización que la tiene). El prompt de `era-1.0` **no cambia**: sigue siendo cierto que «los reinos nuevos siguen siendo tuyos» si algo falla.
 * **Cómo apagarlos para pruebas:** `grabar-era.ps1 -SinVigilante -SinUnicoReino` (o `-VigilanteModo observar|eliminar`), CLI `--sin-vigilante --sin-unico-reino --vigilante-modo=...`, API `opciones.era.vigilante` / `unico_reino`
   (protocolo, «Control del 1 vs 1»). `era-1.0` no se ha jugado con modelos: no sube `rules_version` (edición en sitio, como E6).
 
-### 1.2 Nombre y color de los reinos (E10, 9-11-2026)
+### 1.2 Muro delgado con vigilante y franja neutral (14-11-2026)
+
+El 14-11-2026 se midió, con bots y sin API, si bastaba un muro delgado en terreno llano (`privado/worldbox/era-fase0/muro-delgado/`). **No basta por sí solo:** con 2 casillas y el vigilante en modo `observar` (solo cuenta), 170 unidades distintas quedaron del lado contrario o sobre el muro en 300 años (67 a la vez, algunas con saltos de 7-8 casillas entre dos revisiones de 0,25 s); el muro no tuvo ninguna casilla rota. **Con el vigilante corrigiendo** (`devolver`), mismo mapa: 5 detecciones, todas devueltas, 0 unidades fuera en las 299 comprobaciones por año, 61 zonas liberadas, 0 ciudades retiradas, 0 errores y 0,07 ms por revisión. Por eso el muro de 2 casillas se usa siempre con vigilante; sin él no contiene nada. El centro del mapa siempre cae en el límite entre dos zonas de 8×8 (los tamaños son múltiplos de 16): la zona de cada lado que toca el muro queda sin dueño, lo que deja una franja neutral de 16 casillas con el muro en medio. Límites: una corrida, semilla no controlada, humano contra humano, sin guerra ni modelos, y el muro nunca cayó (año 300).
+
+### 1.3 Nombre y color de los reinos (E10, 9-11-2026)
 
 Cada civilización se presenta con el **nombre de su reino** y el **color de su modelo**, iguales en el juego, en la capa de OBS (`web/worldbox-vivo.html`) y en la evidencia. No toca las reglas ni el prompt de los modelos (`era-1.0` sigue sin jugarse con modelos: edición en sitio, sin subir `rules_version`/`prompt_version`).
 
@@ -84,9 +90,9 @@ Cada civilización se presenta con el **nombre de su reino** y el **color de su 
 | 1 | antes del año 1 | **Etapa 1** | raza, mineral y bioma (opcional) |
 | 2 | 6 (= 1 + 5) | **Etapa 2** | un rasgo por casilla: cognitivo, mente, espíritu, físico, apariencia |
 | 3 | 11 (= 1 + 2×5) | **Etapa 3** | un rasgo por casilla: arquitectura, plano, edificios, política, sucesión, impuestos |
-| 4 | 150 | Intervención 1 (desarrollo) | hasta 3 acciones |
-| 5 | 300 | Intervención 2 (desarrollo) | hasta 3 acciones |
-| 6 | 450 | Intervención 3 (desarrollo) | hasta 3 acciones |
+| 4 | 50 | Intervención 1 (desarrollo) | hasta 3 acciones |
+| 5 | 150 | Intervención 2 (desarrollo) | hasta 3 acciones |
+| 6 | 250 | Intervención 3 (desarrollo) | hasta 3 acciones |
 | — | 31 (etapa 3 + 20) | **Comprobación de rasgos pendientes** (no es una llamada; E5) | nada |
 | — | **500** | **Cae el muro; el motor declara la guerra; la velocidad pasa a x5** | nada |
 | 7 | 501 (muro + 1) | Intervención 1 (guerra) | hasta 3 acciones, con poderes contra el rival |
@@ -95,7 +101,7 @@ Cada civilización se presenta con el **nombre de su reino** y el **color de su 
 
 Las intervenciones de guerra son **relativas a la caída del muro** (`--intervenciones-guerra=1,3`: años 501 y 503; E3 vio la eliminación de una civilización en ~3 años). **Si cuando toca una intervención ya hay una
 sola civilización viva, se omite** (evento `intervencion_omitida`, sin llamar a nadie): una partida puede tener menos de 8 llamadas por modelo. La comprobación de rasgos pendientes
-(`--anios-espera-rasgos=20`) debe caer antes de la primera intervención. Los años entre etapas (`--anios-borrador`, 5), los de las intervenciones (`--intervenciones=150,300,450`, `--intervenciones-guerra=1,3`), el del
+(`--anios-espera-rasgos=20`) debe caer antes de la primera intervención. Los años entre etapas (`--anios-borrador`, 5), los de las intervenciones (`--intervenciones=50,150,250`, `--intervenciones-guerra=1,3`), el del
 muro (`--anio-muro`) y el del límite (`--anio-limite`) se pasan por la línea de comandos y se validan (`validarPartida`: el borrador termina antes
 de la primera intervención, las intervenciones van en orden y la guerra cabe antes del límite).
 
@@ -126,7 +132,7 @@ equilibrio.
 
 **Etapa 1 — presupuesto 4** (mineral + bioma; la raza no cuesta):
 
-* Raza: 39 especies civilizadas en el catálogo (`human`, `elf`, `orc`, `dwarf` y 35 `civ_*`), **36 ofrecidas** tras la poda de E6 (sección 4.2: `civ_beetle`, `civ_piranha` y `civ_candy_man` siguen en el catálogo con `ofrecible:false` y su motivo). **No están equilibradas**: E6 midió 246 guerras contra el humano a los 40 años de desarrollo y 49 a los 120; a los 40 años destacan `civ_fox`, `civ_armadillo`, `civ_hyena`, `civ_unicorn` (6 de 6 victorias) y a los 120 años `civ_fox` (población ×2,5 la del humano), y varias razas (elfo, lobo, capibara, liliar…) arrancan lento y se recuperan; ver la tabla de E6.
+* Raza: 42 especies civilizadas en el catálogo, **39 ofrecidas**. A las 39 de E6 se añadieron `goblin`, `hive` y `lizard`; las tres podadas (`civ_beetle`, `civ_piranha` y `civ_candy_man`) siguen con `ofrecible:false` y su motivo. Las razas no son idénticas: E6 midió 246 guerras contra el humano a los 40 años de desarrollo y 49 a los 120; a los 40 años destacan `civ_fox`, `civ_armadillo`, `civ_hyena`, `civ_unicorn` (6 de 6 victorias) y a los 120 años `civ_fox` (población ×2,5 la del humano), y varias razas arrancan lento y se recuperan. Los ensayos espejo preliminares de Diversity enfrentaron Goblin/Humano, Hive/Enano y Lizard/Elfo: las tres nuevas fueron competitivas sin bonificaciones artificiales; todavía no se midió su guerra. Sus ids públicos son estables y el motor traduce solo al puente los ids internos `unit_*_dcport`.
 * Mineral (costo): stone 0, gems 0, metals 1, gold 1, silver 2, bones 2, mythril 3, adamantine 4. Un depósito es **de un solo uso** y su efecto es
   **pequeño** (E2: 1 pieza de equipo por depósito; 8 depósitos ≈ ≤8 piezas en una población de cientos). El prompt lo dice.
 * Bioma (opcional): 21. Costo 0, salvo `biome_celestial` y `biome_infernal` (1: el juego dice que en ellos crecen solos el mythril y el adamantino;
@@ -138,13 +144,13 @@ equilibrio.
   `civ_snake`, `civ_frog`, `civ_seal`; corrupto: `civ_seal`; infernal: `civ_crystal_golem`, `civ_seal`; yermo: `civ_acid_gentleman`, `civ_seal`). El prompt trae
   la tabla; una combinación inválida se detecta antes de crear el mundo y recibe la corrección (con la lista válida de esa raza).
 
-**Etapas 2 y 3 — presupuestos 10 y 4.** Costo de un rasgo: «efecto medido» = base de rareza + intensidad; «conducta (efecto no medido)» = 1; «sabor» = 0. Base de rareza: R0 = 1, R1 = 2,
+**Etapas 2 y 3 — presupuestos 12 y 6.** Costo de un rasgo: «efecto medido» = base de rareza + intensidad; los rasgos de conducta cuestan 1 o 2 según el alcance de su efecto; «sabor» = 0. Base de rareza: R0 = 1, R1 = 2,
 R2 = 3, R3 = 4. Intensidad: 0 efecto pequeño, 1 moderado, 2 grande (≥ ×2 o +40 % a una estadística de combate). **Etiquetas** (campo `etiqueta` del catálogo, las que ve el modelo; `clase` interna
 `medido`/`conducta`/`cosmetico`): **efecto medido** (E2/E3 vieron en el juego cuánto cambia una estadística; el texto da los números; no se demostró que decida una guerra), **conducta (efecto no medido)**
 (cambia lo que hacen las unidades o la cultura, p. ej. caminos, torres, hechizos; su efecto en la partida NO se midió; 1 punto) y **sabor** (solo se ve, o no se distinguió del ruido; 0 puntos).
 `!` = rasgo **fuerte** (valor muy grande según E3, «acotar»): a lo sumo UNO por civilización entre el borrador y los extras (código `rasgo_fuerte_excedido`). El texto de cada opción dice **a quién** afecta:
 los de *clan* solo a los miembros del clan del rey (3 a 20 individuos en poblaciones de cientos, E3), los de *subespecie* a todos los individuos, *idioma* a quienes lo hablan, *cultura* a las ciudades, *religión* a los
-seguidores (hechizos). El catálogo `era-1.0.catalogo-2` ofrece **67 rasgos**: **39 en la etapa 2** y **28 en la etapa 3** (27 de efecto medido, 26 de conducta, 14 de sabor); M = efecto medido, C = conducta, S = sabor.
+seguidores (hechizos). El catálogo `era-1.3.catalogo-1` ofrece **73 rasgos**: **42 en la etapa 2** y **31 en la etapa 3**. Incluye seis opciones curadas de Avb's Ultra Trait Pack: High Desires, Rule of Two, Autotroph y los entusiastas de acero, mythril y adamantino. Sus textos distinguen el efecto leído en el código del resultado observado en duelos; M = efecto medido, C = conducta, S = sabor.
 
 | Casilla | Etapa | Opciones (id: costo etiqueta) |
 |---|---:|---|
@@ -204,7 +210,7 @@ Medido en el juego real con bots, sin API, sobre un mapa guardado y espejado (`s
   sus esqueletos cuentan como población y soldados del reino (21 de 50 unidades a los 30 años): infla el puntaje, por eso sigue fuera. Fuego (13 de 24), trueno (13 de 24), sangre (13 de 24), vacío (6 de 12), agua (14 de 24), aire (14 de 24), vida (15 de 24) y armonía (5 de 12) no se distinguen del azar con esta potencia (intervalos de Wilson de ±0,18 a ±0,25); no se
   vio daño propio (muertes por fuego propias y edificios iguales a los del rival).
 
-**Reserva de rasgos extra: 6 puntos por civilización para toda la partida** (intervenciones; sección 5).
+**Reserva de rasgos extra: 8 puntos por civilización para toda la partida** (intervenciones; sección 5).
 
 ## 5. Intervenciones
 
@@ -217,7 +223,7 @@ puente debe anunciar `verificada:true` para que existan), sin cooldowns ni puert
 | `donar_recursos {recurso, cantidad 1-10}` | 1 | ídem | 100 unidades donadas |
 | `bendecir {gotas 1-3}` | 1 | ídem | 10 poderes (bendecir + maldecir + incendiar) |
 | `maldecir {objetivo, gotas}` / `incendiar {objetivo, gotas}` | 2 | **solo guerra** | ídem |
-| `rasgo_extra {id}` | 0 | ídem | 1 por llamada; solo rasgos de «efecto medido» que no se tengan ni choquen con un opuesto; no más de 1 rasgo fuerte en total; se paga de la reserva (6 + lo devuelto, sección 4.1) |
+| `rasgo_extra {id}` | 0 | ídem | 1 por llamada; solo rasgos de «efecto medido» o declarados que no se tengan ni choquen con un opuesto; no más de 1 rasgo fuerte en total; se paga de la reserva (8 + lo devuelto, sección 4.1) |
 | `esperar` | 0 | ídem | — |
 
 No hay `declarar_guerra` ni `pedir_paz`: la guerra es del motor. Son palancas pequeñas frente a civilizaciones de cientos de habitantes (E1/W5 las
@@ -259,7 +265,7 @@ Evidencia: E2 comprobó que **apagar `world_law_rebellions` no evita los reinos 
 el conteo por civilización es obligatorio de todos modos; apagarla solo quita una causa de variabilidad. Con las leyes por defecto E1 vio una rebelión que
 eliminó a una facción (año 92–116). Decisión: **apagar rebeliones y los dos tipos de desastres** (`world_law_disasters_nature`, `world_law_disasters_other`: el
 dragón y la invasión alienígena pueden matar facciones enteras, E1) para comparabilidad; las escisiones que aparezcan igual cuentan para su civilización.
-`world_law_*` lo cambia la lista `leyes` de `PERFIL_ERA.partida` (versionada). El juego restaura las leyes en el siguiente `reiniciar` y en `cerrar`.
+Desde el 19-11-2026 tambien se apaga **`world_law_animals_spawn`** (la fauna silvestre se limpiaba solo al arrancar y volvia a aparecer: un animal podia matar a una civilizacion antes de la guerra; el año 13 de una partida de bots) y el puente retira cada 0,5 s reales los animales silvestres que aparezcan (en una partida de 90 años salieron lobos, zorros, mapaches y ratas aun con la ley apagada) (`fauna_retirada`); `worldbox-guia.mjs --auditar` lo comprueba (docs/worldbox-grabacion.md, «Aislamiento»). `world_law_*` lo cambia la lista `leyes` de `PERFIL_ERA.partida` (versionada). El juego restaura las leyes en el siguiente `reiniciar` y en `cerrar`.
 
 ## 9. Infracciones y corrección
 
@@ -349,6 +355,11 @@ la era; la capa de OBS (`web/worldbox-vivo.html`) muestra el año, la fase, las 
   fuera, dones de combate fuera), mantenimiento de rasgos en el puente (`mantener`, `soltar`, reemplazo de opuestos del juego, reembolso a la reserva), guerra a x5 en pasos de 20 s, intervenciones de guerra a +1 y +3 años de la
   caída del muro y omitidas si la partida ya se decidió, comprobación de rasgos pendientes a los 20 años de la etapa 3.
 * `era-1.0` editada en sitio otra vez (E6, 9-11-2026, tampoco se había jugado con modelos): 3 razas podadas, textos de dones medidos, motivos de exclusión de los dones de combate con su cifra (sección 4.2). Sin cambios de costo ni de puente.
+* `era-1.1` (10-11-2026): muro definitivo de 16 casillas alineado con dos columnas territoriales 8×8; vigilancia por cuadro de unidades, ciudades y zonas; las zonas legales contiguas siguen disponibles. Prompt `era-1.2`.
+* `era-1.2` (12-11-2026): añade Goblin, Hive y Lizard como razas ofrecidas mediante el port local DiversityCrate; separa sus ids públicos de los ids internos del juego, exige persistencia real y documenta su balance preliminar sin aplicar mejoras artificiales. Catálogo `era-1.2.catalogo-1`; prompt `era-1.3`.
+* `era-1.4` (14-11-2026): las intervenciones del desarrollo pasan de los años 150, 300 y 450 a **50, 150 y 250** (el usuario probó antes 50, 150 y 400, y pidió comparar también **30, 150 y 250**). Motivo: una ventaja temprana de población (casi siempre decide la partida) debe poder responderse antes de que pasen más años, cuando una acción de 1 a 5 unidades todavía pesa. La guerra sigue en 501 y 503. La variante **30, 150 y 250** exige `--anios-espera-rasgos=18` (o menos): la comprobación de rasgos pendientes (año 11 + espera) debe caer antes de la primera intervención, y con la espera de 20 caería en el 31. El borrador, los presupuestos y el catálogo (`era-1.3.catalogo-1`) no cambian. Prompt `era-1.5`.
+* Muro delgado (14-11-2026, dentro de `era-1.4`/prompt `era-1.5`): el muro pasa de 16 a **2 casillas** con vigilante y franja neutral (sección 1.2). Medido sin vigilante en terreno llano (`boring_plains`, 300 años): 170 unidades distintas cruzaron y hasta 67 a la vez; con vigilante: 5 detecciones, todas devueltas, 0 fuera en las 299 comprobaciones, 61 zonas liberadas, 0 ciudades retiradas, 0 errores, 0,07 ms por revisión.
+* `era-1.3` (12-11-2026): añade seis rasgos curados de Avb's Ultra Trait Pack y amplía los presupuestos de las etapas 2 y 3 a 12 y 6 puntos, y la reserva extra a 8. Se excluyen poderes extremos, inmortalidad, explosiones, transformaciones y las opciones que perdieron claramente o no pudieron probarse. Catálogo `era-1.3.catalogo-1`; prompt `era-1.4`.
 * No hay evaluación con modelos reales del prompt ni del equilibrio de razas, biomas, rasgos o costos (E6 midió razas y dones con bots, a 40 y 120 años de desarrollo, no a los 500 de la partida real). Solo `enhanced_strength` se demostró decisivo en una guerra (E6); ningún bioma lo es (E1: n=4; E2: ±30
   habitantes de ruido). La guerra tras el muro es impredecible (E2: de 10 a 82 años después, o inmediata y devastadora): por eso la declara el motor, pero su desenlace no es controlable.
 * Los depósitos de mineral son de un solo uso y de efecto pequeño. Sin vigilante, el muro lo cruzan unidades que caminan sobre la montaña (E2: 1 de 12 forzadas; E3: hasta 33; E9: 409 en 480 años, huge pancake); con el vigilante activo por omisión quedan del lado contrario ≤ 1 en cada comprobación (sección 1.1). Barcos y voladores: ver el informe E9 (no hay especies de la era que vuelen ni naveguen sin construir barcos).

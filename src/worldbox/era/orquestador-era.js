@@ -7,7 +7,7 @@ import { ACCIONES_REAL } from '../reglas.js';
 import { construirObservacionEra, resumenCivilizacion } from './observacion-era.js';
 import { construirPromptEra, construirSistemaEra } from './prompt-era.js';
 import { CATALOGO_ERA, INTERVENCION, MOTIVOS_REEMBOLSABLES, NINGUNO, PRESUPUESTO_PUNTOS, PROMPT_VERSION_ERA, RULES_VERSION_ERA, accionesIntervencion, calendarioEra, clasificarEra, eleccionPorDefecto, evaluarEleccion,
-  evaluarRasgoExtra, limiteEtapa, rasgoPorId, reglasEtapa, resolverPartida, opcionesControlEra, nombreAccionEtapa, puntuarEra, totalLlamadas, validarPartida } from './reglas-era.js';
+  evaluarRasgoExtra, idJuegoRaza, limiteEtapa, rasgoPorId, reglasEtapa, resolverPartida, opcionesControlEra, nombreAccionEtapa, puntuarEra, totalLlamadas, validarPartida } from './reglas-era.js';
 import { crearLineaTiempo, describirEventoJuego } from './linea-tiempo.js';
 
 const CORTES = ['presupuesto', 'presupuesto_excedido', 'limite_tokens', 'tarifa_requerida'];
@@ -17,7 +17,7 @@ const TIPOS_RASGO = ['reino', 'cultura', 'idioma', 'clan', 'subespecie', 'religi
 // Nada rompe la partida: una respuesta inválida recibe UNA corrección y después la jugada por defecto; un fallo técnico pierde la llamada sin infracción.
 // Una partida cortada por presupuesto, tokens, tiempo o puente termina `completo:false` con su último estado confirmado.
 export async function correrEra({ adaptador, participantes, pasarela, semilla = 1, partida: partidaEntrada, presupuesto = 0, maxTokens = 1_000_000, maxTiempoMs, timeoutMs,
-  competitionId = randomUUID(), runId = randomUUID(), telemetria, ahora = Date.now, observador, presentacion, lineaTiempo, cat = CATALOGO_ERA, reinos } = {}) {
+  competitionId = randomUUID(), runId = randomUUID(), telemetria, ahora = Date.now, observador, presentacion, lineaTiempo, cat = CATALOGO_ERA, reinos, timeoutAvanceMs } = {}) {
   const p = resolverPartida({ ...partidaEntrada, maxTiempoMs: maxTiempoMs ?? partidaEntrada?.maxTiempoMs, timeoutMs: timeoutMs ?? partidaEntrada?.timeoutMs });
   validarPartida(p);
   exigir(Array.isArray(participantes) && participantes.length === 2 && new Set(participantes.map(x => x?.id)).size === 2, 'argumento_invalido');
@@ -351,9 +351,10 @@ export async function correrEra({ adaptador, participantes, pasarela, semilla = 
       minerales: ids.map(id => ({ faccion: id, mineral: elec[id].mineral, cantidad: p.cantidadMinerales, radio: p.radioMinerales })),
       ...(reinos?.facciones?.length ? { facciones: reinos.facciones } : {}), ...(reinos?.sinCapaReinos ? { mapa_reinos: false } : {}) }; // E10: nombre y color de cada reino
     const opciones = { velocidad: p.velocidadDesarrollo, plantilla: p.plantilla, unidades_iniciales: p.unidadesIniciales, era: eraOpciones, ...(p.mapaGuardado ? { mapa: p.mapaGuardado } : {}) };
+    const especiePara = id => info.origen === 'puente' ? idJuegoRaza(elec[id].raza, cat) : elec[id].raza;
     let reinicio, ultimoError;
     for (let i = 0; i < p.intentosMundo && !reinicio; i++) {
-      try { reinicio = await llamarAdaptador(() => adaptador.reiniciarEscenario({ semilla, tamano_mapa: p.tamanoMapa, facciones: participantes.map(x => ({ id: x.id, especie: elec[x.id].raza })), opciones })); }
+      try { reinicio = await llamarAdaptador(() => adaptador.reiniciarEscenario({ semilla, tamano_mapa: p.tamanoMapa, facciones: participantes.map(x => ({ id: x.id, especie: especiePara(x.id) })), opciones })); }
       catch (e) { ultimoError = normalizarError(e); if (ultimoError.codigo !== 'error_interno') throw ultimoError; }
     }
     if (!reinicio) throw ultimoError;
@@ -362,7 +363,7 @@ export async function correrEra({ adaptador, participantes, pasarela, semilla = 
     try { observador?.colores?.(Object.fromEntries(Object.entries(reinosJuego).filter(([, x]) => x.color_aplicado && x.color_aplicado !== '#000000').map(([id, x]) => [id, x.color_aplicado]))); } catch { /* informativo */ }
     iniciado = true; velocidadActual = reinicio.mundo?.velocidad ?? p.velocidadDesarrollo;
     exigir(reinicio.mundo?.velocidad === undefined || reinicio.mundo.velocidad === p.velocidadDesarrollo, 'configuracion_no_aplicada');
-    exigir(ids.every(id => reinicio.facciones.find(f => f.id === id)?.especie === undefined || reinicio.facciones.find(f => f.id === id).especie === elec[id].raza), 'configuracion_no_aplicada');
+    exigir(ids.every(id => reinicio.facciones.find(f => f.id === id)?.especie === undefined || reinicio.facciones.find(f => f.id === id).especie === especiePara(id)), 'configuracion_no_aplicada');
     await refrescar();
     const calidad = Object.fromEntries(reinicio.facciones.filter(f => f.calidad_sitio !== undefined).map(f => [f.id, f.calidad_sitio]));
     await reg({ tipo: 'inicio', competition_id: competitionId, run_id: runId, origen: info.origen, determinista: info.determinista === true ? true : false, formato: 'era',
@@ -374,7 +375,10 @@ export async function correrEra({ adaptador, participantes, pasarela, semilla = 
     if (pres && !pres.interfazVisible && info.capacidades.interfaz === true && typeof adaptador.interfaz === 'function') { await retocar('interfaz', { visible: true }); await new Promise(r => setTimeout(r, pres.pausaInterfazMs ?? 300)); }
     if (!pres?.interfazVisible) await retocar('interfaz', { visible: false });
     if (zooms) await enfocar(A.id, zooms.lejos);
-    await avisar({ fase: 'preparando', fase_era: 'borrador', etapa: 'Preparando', velocidad: velocidadActual, estado: estadoJuego, evento: 'Se funda el mundo.' });
+    await avisar({ fase: 'portada', fase_era: 'borrador', etapa: 'Selecciones iniciales', velocidad: velocidadActual, estado: estadoJuego, evento: 'Se funda el mundo.' });
+    await pausarOEsperar({ tipo: 'portada', anio: 1, texto: 'Portada inicial' });
+    await avisar({ fase: 'inicio', fase_era: 'borrador', etapa: 'Año 1 · mundo pausado', velocidad: velocidadActual, estado: estadoJuego, evento: 'El mundo está listo.' });
+    await pausarOEsperar({ tipo: 'inicio', anio: 1, texto: 'Iniciar el avance' });
     linea.registrar({ tipo: 'fundacion_previa', importancia: 'baja', anio: 1, t_juego_s: 0, descripcion: 'Mundo generado (antes de la grabación)' });
     if (pres?.preludio) { try { await sinContar(() => pres.preludio({ listo: () => linea.marcarInicio() })); } catch { /* sin preludio se graba igual */ } }
     if (!linea.iniciada()) linea.marcarInicio();
@@ -417,7 +421,7 @@ export async function correrEra({ adaptador, participantes, pasarela, semilla = 
       // Si una guerra terminó en paz, el motor la vuelve a declarar (la guerra es regla, no azar).
       if (p.renovarGuerra && pazVista && guerraDeclarada && !hayMuro && estadoJuego.anio < p.anioLimite) { pazVista = false; await declararGuerra('renovar_paz'); }
       if (zooms) await enfocar(ids[Math.floor(estadoJuego.anio / 5) % 2], fasePartida === 'guerra' ? zooms.medio : zooms.lejos);
-      const avance = await llamarAdaptador(() => adaptador.avanzar({ segundos_juego: fasePartida === 'guerra' ? p.segundosAvanceGuerra : p.segundosAvance }), Math.max(1, Math.min(pres?.timeoutAvanceMs ?? p.timeoutMs, p.maxTiempoMs - transcurrido())));
+      const avance = await llamarAdaptador(() => adaptador.avanzar({ segundos_juego: fasePartida === 'guerra' ? p.segundosAvanceGuerra : p.segundosAvance }), Math.max(1, Math.min(timeoutAvanceMs ?? pres?.timeoutAvanceMs ?? p.timeoutMs, p.maxTiempoMs - transcurrido())));
       await refrescar();
       if (estadoJuego.anio - ultimoSnapshot >= 10 || avance.terminal) {
         ultimoSnapshot = estadoJuego.anio;
@@ -430,6 +434,7 @@ export async function correrEra({ adaptador, participantes, pasarela, semilla = 
   } catch (e) {
     if (!iniciado) throw e.corte ? new ErrorArena(corte) : normalizarError(e);
     razon = e.corte ? corte : `puente_${normalizarError(e).codigo}`;
+    await reg({ tipo: 'puente_fallo', codigo: normalizarError(e).codigo, anio: estadoJuego?.anio ?? null, fase: fasePartida, diagnostico: e.diagnostico ?? null });
   } finally {
     if (iniciado) {
       if (zooms) await enfocar(A.id, zooms.lejos);
