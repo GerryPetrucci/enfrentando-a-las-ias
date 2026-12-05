@@ -82,7 +82,7 @@ integración, automatización/diagnóstico y validación visual que requiera ite
 contra navegador/CLI. Es una asignación provisional, revisable por evidencia,
 no una superioridad general de un modelo. No usar «es difícil» como único criterio.
 
-La planificación conjunta está en `privado/planes/plan-conjunto-2026-10-24.md`;
+El estado y la planificación vigentes están en `privado/planes/estado-compartido.md` (el plan conjunto del 24-10-2026 se eliminó el 18-11-2026);
 el usuario debe elegir el primer lote antes de iniciar más producto. No implementar un juego por aparecer en un plan histórico. Adaptamos alcance, memoria y compacción de ECC sin instalar
 su runtime, observadores o hooks. Ambos asistentes disponen de entradas de las
 mismas skills; el procedimiento canónico vive en `.agents/skills/`.

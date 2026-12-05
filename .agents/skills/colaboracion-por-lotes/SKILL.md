@@ -25,8 +25,7 @@ planes o repetir la exploración del otro asistente.
 - El usuario elige el primer lote antes de ejecutar producto. El plan no autoriza
   API pagada, commit, publicación o integración de cambios ajenos.
 
-Adapta alcance, memoria y compacción de ECC según la revisión local
-`privado/planes/revision-ecc-2026-10-24.md`; no requiere instalar ECC.
+Adapta alcance, memoria y compacción de ECC (revisión local del 24-10-2026, ya eliminada); no requiere instalar ECC.
 
 ## Protocolo corregido por el usuario (24-10-2026)
 

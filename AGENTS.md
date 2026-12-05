@@ -12,11 +12,25 @@ verificarlo en el binario (`herramientas/worldbox-ensamblado.mjs`) o en vivo; un
 repo); modelos reales solo con `--modo=pago` explícito y tope de gasto, jamás sin orden; cambiar reglas o prompt
 sube `rules_version`/`prompt_version`; el juego apaga el modo experimental tras cada actualización.
 
+Formato «llanura» (etapa 1, 2 regiones): reglamento `llanura-1.0` (entrada propia `node src/worldbox/llanura/correr-llanura.js`; guía en `docs/worldbox-llanura.md`); mapa llano de un solo tipo por región, solo raza/mineral/bioma + intervenciones; no cambia `era-1.4`.
+
 Formato «era» (E4): segundo reglamento `era-1.0` (`--formato=era`, `docs/worldbox-era.md`); no cambia `auge-real-1.1.0`. Práctica manual con respuestas de chats guardadas y guía de parámetros: `docs/worldbox-era-practica.md` (evidencia en `data/era/`, ignorada por git: no se publica sin orden).
+
+## Condiciones legales por juego (revisadas 4-12-2026; detalle en `privado/planes/legal-worldbox-stellaris-2026-12-04.md`)
+
+- WorldBox: videos monetizables solo con programas de la plataforma y **con enlace https://www.superworldbox.com/ en cada descripción**. El mod, su código
+  público y el control por IA no están autorizados por escrito (duda abierta).
+- Stellaris: videos gratuitos, **siempre con voz o comentario propio**, monetizables solo con programas de la plataforma (sin patrocinios), sin sugerir
+  relación con Paradox; mod gratis, no comercial y sin contenido del juego. El control por teclado y la lectura de registros no están regulados (duda abierta).
 
 ## Contrato
 
 - Respetar la instruccion actual del usuario y los cambios ajenos (`git status`).
+- **Antes de empezar un juego nuevo: viabilidad legal verificada.** Antes de cualquier diseño, spike, instalación, código o gasto, comprobar en las
+  páginas OFICIALES del titular (condiciones de uso, guía de videos, licencias) que el uso previsto está permitido: publicar video y monetizarlo,
+  mostrar sus imágenes, nombres y audio, automatizarlo o usar simuladores, mods o herramientas de terceros, y publicar el código en un repo público.
+  Anotar en `privado/planes/` las páginas leídas, la fecha, la cita y las condiciones. Una leyenda de atribución no es permiso; que otros lo hagan
+  o que el titular lo tolere, tampoco. Sin permiso claro no se empieza; las dudas se presentan al usuario y él decide. Regla decidida 4-12-2026.
 - No leer `.env` ni llaves. Sin API pagada, commit, push, PR o fusion sin orden.
   Al avisar una subida, aplicar `docs/politica-publicacion.md` (solo entonces).
 - No publicar `privado/`, datos completos, voz ni grabaciones. Los planes y
@@ -31,10 +45,9 @@ Formato «era» (E4): segundo reglamento `era-1.0` (`--formato=era`, `docs/world
   --panel/--hueso/--borde`), no un estilo generico aparte. Si muestran una
   grabacion/reproduccion, incluyen velocidad ajustable y una barra de avance con
   retroceso/adelanto, no solo Reproducir/Reiniciar. Regla decidida 24-10-2026.
-- Ninguna parte se queda sin gancho «Próximamente»: en video si hay al menos 2 cortes buenos (`web/casino/gancho.js`); si no (Lobo, o cualquier juego sin momentos
-  con puntos) el paquete genera un **video corto de imagen fija** (6 s, la misma imagen en cada cuadro, para compartirlo como short; ya no se deja el PNG): `herramientas/gancho-imagen.mjs` (con ffmpeg), página `web/gancho-imagen.html`: «Próximamente», nombre del juego,
-  «Juego N · Parte M de K» (N = el jN del paquete; igual en las tarjetas del gancho en video, nunca «Partida N») y la etiqueta de IA, con el arte del juego si está en `ARTE_GANCHO` (`web/casino/gancho-imagen.js`; sin él, solo la
-  marca), dentro de la zona segura. Al agregar un juego, registrar su arte allí (ver `docs/produccion-videos.md`). Regla decidida 25-10-2026.
+- **Ya no hay gancho «Próximamente» aparte, en ningún juego (decidido 18-11-2026).** Sustituye a la regla del 25-10-2026: el gancho va dentro del mismo video, en sus primeros ~10 s (la voz plantea la pregunta mientras pasan pedazos de la partida **sin
+  revelar el resultado**) y después viene la explicación de reglas. WorldBox: `privado/planes/worldbox-video-por-tramos-plan-2026-11-18.md`. El código que generaba el gancho aparte (`web/casino/gancho.js`, `herramientas/gancho-imagen.mjs`, `web/gancho-imagen.html`,
+  `ARTE_GANCHO` y el paso del paquete que lo arma) sigue en el repo hasta que el usuario ordene quitarlo; no se generan ganchos nuevos ni se agrega arte de gancho a juegos nuevos. Lo que más abajo dice de «gancho» (cierre, `jN`, título y hashtags) aplica solo si alguna pieza vieja lo sigue usando.
 - Narración (voz y subtítulos): nunca se lee el número de jugador/asiento. Se dice el nombre del modelo («Grok»); si un modelo ocupa varios asientos lleva letra por
   orden de asiento («Grok A», «Grok B», «Grok C»). El número solo se escribe en pantalla, desde 1 y sin cero a la izquierda. Lo que un modelo cita de otro en su mensaje («asiento 5»,
   «al 0», «Lobo 4», «entre 3,6,7») se traduce al nombre en voz, subtítulos y tarjeta. Un mensaje de varias tarjetas (1/4, 2/4...) dice «X dice» solo en la primera. Regla decidida
@@ -71,6 +84,9 @@ Formato «era» (E4): segundo reglamento `era-1.0` (`--formato=era`, `docs/world
   cada orden con su sintaxis y sus errores comunes, y el formato de respuesta explicado campo por campo (tipo, límites, significado) con un ejemplo de valores inventados y la advertencia de no copiarlos. Un prompt escaso hace que el modelo juegue a
   «descifrar el juego» y no el juego diseñado: eso sesga. La claridad va primero y el costo se analiza DESPUÉS de escribirlo; nunca se recorta claridad para caber en un tope (subir el tope de tokens del prompt pide orden del usuario). Cada afirmación se
   verifica contra el motor y el texto se prueba como variante sobre prompts reales antes de adoptarlo. Procedimiento y lista de verificación: `docs/guia-de-prompts.md`. Regla decidida 28-10-2026.
+- **Todo audio con la voz clonada del dueño se genera por el flujo de `herramientas/voz-clonada/LEEME.md` (`voz.py`), sin atajos:** si da un audio, se transcribe literal (`transcribir`) y él devuelve el texto con frases numeradas («1. », «2. »...); si da solo texto, se numera igual.
+  Cada frase se ajusta a la duración que tuvo en su grabación, con pausa corta entre frases (un número = un clip para cortar en DaVinci Resolve), y **siempre se narra en las dos voces** (`normal` y `amable`) para que él elija; si dio grabación, `narrar` entrega además **su voz original** limpia, cortada en las mismas frases y sin repeticiones (tres pistas en Resolve), con acabado a −16 LUFS e `informe.txt` en las tres (23-11-2026). Sin API pagada; la voz y lo generado viven en `grabaciones/voz-clonada/` y nunca se publican.
+  Regla decidida 22-11-2026.
 - Sin sondeos al otro asistente: esperar su entrega y aviso final; no revisar archivos durante su trabajo ni duplicar sus comprobaciones sin un hallazgo concreto.
 
 ## Contexto por tarea
@@ -90,6 +106,7 @@ iniciar producto. No duplicar reglas ni estado operativo en CLAUDE.md.
 | Videos, archivos, audio, guion | `docs/produccion-videos.md` |
 | Juego y balance | `src/juegos/lobo/`, spec en `privado/spec/` |
 | WorldBox (arena, puente, protocolo) | `docs/worldbox.md`, `src/worldbox/`, `worldbox-puente/`; evidencia en `privado/worldbox/` |
+| Pokémon Showdown (ARCHIVADO, NO publicar: sin permiso del titular, 4-12-2026) | solo local e ignorado por git; veredicto en `privado/planes/pokemon-viabilidad-legal-2026-12-04.md` |
 | Escena y diseno | `web/casino/mesa-lobo.js`, `layout-lobo.js` y `mesa.css` |
 | API y costos | `src/modelos.js`, `parametros.js`, `docs/metodologia.md` |
 | Redes y perfiles | `web/redes.js`, `marca/perfiles.md` |
